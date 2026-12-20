@@ -94,7 +94,7 @@ We introduce \NAFBench, a procedural generator of solver-certified instances bui
 SWI-Prolog, 
 a well-founded solver, and clingo so that a single instance carries up to four divergent certified answers (Figure~\ref{fig:running}). Difficulty is decomposed into four separable measures: divergence from a model's default reading (behavioural, measured per model), semantic divergence (a property of the instance), nominal complexity (generator parameters), and realized solver hardness (choice points and fixpoint iterations), which allows observed failures to be attributed to a source. Programs are verbalized under multiple framings, languages, and rule orders that leave the certified answer invariant, separating semantic competence from sensitivity to framing, order, and length, and permitting difficulty to be regressed onto structure with token count held fixed. We evaluate models in two conditions: with the intended negation semantics stated in the prompt, and with the semantics left unspecified.
 
-We use six models in two panels: three frontier systems (\texttt{claude-sonnet-5}, \texttt{gpt-5.6-sol}, \texttt{o4-mini}) and three open-weight models in the $8$--$32$B range (\texttt{qwen2.5-coder-32b}, \texttt{deepseek-r1-32b}, \texttt{llama3-8b}). With the semantics left unspecified, the two frontier models answer as though following a single default rule: assert a definite truth value when the negation cycle admits at least one consistent resolution and the value is the same in all of them, and answer cannot be determined when it varies or when no resolution exists. They agree on all $120$ such items, and no constant-answer baseline reproduces the pattern. Once a semantics is named, results separate by the model panel. \texttt{claude-sonnet-5} and \texttt{gpt-5.6-sol} answer every instance correctly, and an audit of their traces indicates the correct application of the semantics. \texttt{o4-mini} reaches $94.8\%$, its errors concentrated on the well-founded condition, where it correctly identifies the negation cycle as undefined but then collapses that value to false instead of propagating it. The open panel is substantially weaker and shows no consistent default reading, within or across models; the analysis of the traces points to different modes of failure. A translate-then-solve baseline and a small fine-tuning study show improvement in following the specified semantics.
+We use six models in two panels: three frontier systems (\texttt{claude-sonnet-5}, \texttt{gpt-5.6-sol}, \texttt{o4-mini}) and three open-weight models in the $8$--$32$B range (\texttt{qwen2.5-coder-32b}, \texttt{deepseek-r1-32b}, \texttt{llama3-8b}). With the semantics left unspecified, the two strongest frontier models answer as though following a single default rule, agreeing on all $120$ such items in a pattern no constant-answer baseline reproduces. Once a semantics is named, the panels separate: the open models are substantially weaker and show no consistent default reading, with trace audits pointing to distinct modes of failure. A translate-then-solve baseline and a small fine-tuning study improve adherence to the specified semantics.
 
 Because instances are synthetic, the benchmark is \emph{contamination-resistant}
 and regenerable as models improve, at some cost to ecological validity---which we
@@ -120,7 +120,13 @@ The difficulty localizes to negation cycles and combinatorial search rather than
 prompt length; a cyclic-agreeing control shows the bottleneck is \emph{applying} the
 specified reading, not detecting the cycle; and fine-tuning recovers the reading only
 within its training distribution. Apparent frontier competence thus collapses once
-these shortcuts and saturation are controlled.
+these shortcuts and saturation are controlled. Because every instance is rendered
+into natural language under multiple framings, rule orders, and languages that leave
+the certified answer invariant, \NAFBench{} further separates \emph{semantic
+competence} from \emph{linguistic robustness}: open models flip their answer on a
+majority of logically identical rule shufflings and on up to $41\%$ of surface
+reframings (frontier $0$--$15\%$), so a correct answer under one phrasing does not
+survive another.
 
 
 
@@ -369,7 +375,7 @@ points on accuracy for the open panel.}
 
 
 
-\paragraph{E1: Semantic following is unsolved below the frontier.} Table~\ref{tab:main} shows a sharp capability split. Two frontier models---Claude Sonnet 5 and GPT-5.6 Sol---score $100\%$ across all four semantics, and o4-mini is near-perfect ($98$--$100\%$ on credulous, skeptical, and closed-world), dropping only on the well-founded reading ($81\%$). The open panel is far lower: the strongest (Qwen2.5-coder~32B) reaches only $59$--$74\%$ and the weakest (Llama3-8B) $31$--$64\%$. Accuracy is moreover an upper bound on competence here, because on the odd bin an odd cycle admits no stable model, so the skeptical answer is vacuously \emph{yes}---the same letter produced by plain forward-chaining that never notices the cycle at all. Two open models credited on $23/30$ and $25/30$ skeptical odd-cycle items fall to $3/30$ and $2/30$ on the \emph{same} programs under the credulous reading (supplement), where the coincidence disappears.
+\paragraph{E1: Semantic following is unsolved below the frontier.} Table~\ref{tab:main} shows a sharp capability split. Two frontier models---Claude Sonnet 5 and GPT-5.6 Sol---score $100\%$ across all four semantics, and o4-mini is near-perfect ($98$--$100\%$ on credulous, skeptical, and closed-world), dropping only on the well-founded reading ($81\%$). The open panel is far lower: the strongest (Qwen2.5-coder~32B) reaches only $59$--$74\%$ and the weakest (Llama3-8B) $31$--$64\%$. Accuracy is moreover an upper bound on competence here, because on the odd bin an odd cycle admits no stable model, so the skeptical answer is vacuously \emph{yes}---the same letter produced by plain forward-chaining that never notices the cycle at all. Two open models credited on $23/30$ and $25/30$ skeptical odd-cycle items fall to $3/30$ and $2/30$ on the \emph{same} programs under the credulous reading (supplement), where the coincidence disappears. The frontier $100\%$ is itself an artifact of this single-signature, saturated set: Section~\ref{sec:hardv3} removes the label shortcut and the saturation on a signature-balanced set and relocates frontier performance from \emph{solved} ($100\%$) to merely strong ($89.6\%$ JOINT, others $\le 74\%$), so the apparent ceiling is a property of the easy set rather than of the task.
 
 \paragraph{E2: The failure concentrates on divergent bins.}
 Table~\ref{tab:perbin} breaks accuracy down by divergence bin (semantics named; Appendix~\ref{app:further}).
@@ -387,16 +393,19 @@ collapse.
 
 
 
-\paragraph{Robustness, size, and the undefined case.}
+\paragraph{E3: Linguistic (in)variance, size, and the undefined case.}
 Three further analyses sharpen the picture; full tables are in
-Appendix~\ref{app:further}. \emph{Size is not the driver}: on a
+Appendix~\ref{app:further}. \emph{Semantic competence is entangled with surface
+form}: our renderings hold the certified answer fixed while varying the natural
+language, so answer changes isolate linguistic rather than logical sensitivity.
+Under four logically-equivalent rule orders the open models change their answer on
+$54$--$67\%$ of groups (frontier $0$--$15\%$), and under three surface framings they
+flip on $23$--$41\%$---a competent reader of the semantics should be invariant to
+both. \emph{Size is not the driver}: on a
 depth$\times$width sweep ($222$ prompts, $74$ programs) open-model accuracy is flat
 and non-monotone, and a standardized OLS fit gives negligible size coefficients
 ($z_{\text{depth}}{=}{-}0.024$, $z_{\text{width}}{=}{-}0.006$) against dominant
-divergence-bin coefficients once the bin is controlled. \emph{Invariance fails}:
-under four logically-equivalent rule orders the open models change their answer on
-$54$--$67\%$ of groups (frontier $0$--$15\%$), and under three surface framings they
-flip on $23$--$41\%$. \emph{The undefined case}: on well-founded items whose
+divergence-bin coefficients once the bin is controlled. \emph{The undefined case}: on well-founded items whose
 certified answer is \emph{undefined}, the two weaker models force a definite yes/no
 on most ($74\%$, $71\%$), collapsing the three-valued reading to two, while
 Qwen2.5-coder abstains correctly ($91\%$).
