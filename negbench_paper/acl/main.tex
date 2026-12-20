@@ -640,6 +640,7 @@ alongside them, for constant-answer baselines.
 \small
 \setlength{\tabcolsep}{2pt}
 \newcommand{\bingap}{\hspace{12pt}}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{l @{\bingap} rrr @{\bingap} rrr @{\bingap} rrr @{\bingap} rrr}
 \toprule
 Model & \multicolumn{3}{c}{\tid{control}} & \multicolumn{3}{c}{\tid{ev\_one}}
@@ -660,7 +661,7 @@ well-founded     & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{C} & \multicolumn{
 closed-world     & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} \\
 stable-consensus & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{\textbf{A}} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Answers under the unspecified-semantics condition (\tid{none}) per
 divergence bin, with 30 programs in each bin. A $=$ definitely yes, B $=$
 definitely no, and C $=$ cannot be determined; blank subcolumns are zero, and
@@ -1067,7 +1068,7 @@ every atom, stable model, and query verdict). The scored task \tid{hard} is a
 single set of $77$ programs / $385$ prompts; it keeps the bounded tier
 \tid{cnf\_n8} but drops the prohibitively-large \tid{cnf\_n14}/\tid{cnf\_n22}
 ($2^{14}$/$2^{22}$ assignments), which no model can search in context. A single
-\tid{load\_dataset("qbao775/naf-bench")} returns three seed-disjoint splits:
+\tid{load\_dataset("anonymous/naf-bench")} returns three seed-disjoint splits:
 \tid{train} ($960$, with gold), \tid{validation} ($385$ dev, with gold), and
 \tid{test} ($385$, gold withheld); fresh seeds keep it regenerable and
 contamination-free.
