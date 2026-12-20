@@ -1,0 +1,1450 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{fvextra}
+\usepackage{graphicx}
+\usepackage{xspace}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{blFill}{HTML}{E6F1FB}\definecolor{blLine}{HTML}{185FA5}\definecolor{blTxt}{HTML}{0C447C}
+\definecolor{tlFill}{HTML}{E1F5EE}\definecolor{tlLine}{HTML}{0F6E56}\definecolor{tlTxt}{HTML}{085041}
+\definecolor{pkFill}{HTML}{FBEAF0}\definecolor{pkLine}{HTML}{993556}\definecolor{pkTxt}{HTML}{72243E}
+\definecolor{amFill}{HTML}{FAEEDA}\definecolor{amLine}{HTML}{854F0B}\definecolor{amTxt}{HTML}{633806}
+\definecolor{coFill}{HTML}{FAECE7}\definecolor{coLine}{HTML}{993C1D}\definecolor{coTxt}{HTML}{712B13}
+\definecolor{nk}{HTML}{444441}
+
+\newcommand{\NAFBench}{\textsc{NAF-Bench}\xspace}
+\newcommand{\naf}{negation-as-failure\xspace}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\tid}[1]{\texttt{\small #1}}
+
+\title{Not What You Meant: Can LLMs Follow a Specified Negation Semantics?}
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Negation does not carry uniform semantics across domains. In legal, regulatory,
+and medical reasoning, the %del KS correct
+intended interpretation depends on the reading in
+force---open- versus closed-world, two- versus three-valued, credulous versus
+skeptical. We study which reading of negation large language models adopt by
+default, and whether they can follow a semantics specified on demand. To this end
+we introduce \NAFBench, a procedural generator of solver-certified instances
+spanning SLDNF, well-founded, and stable-model semantics under both credulous and
+skeptical readings. The generator emits ground normal logic programs with controlled depth, width, and cycle structure; each is solved under all four semantics with SWI-Prolog, a well-founded solver, and clingo, yielding up to four
+divergent yet certified answers per instance; the programs are then verbalized
+into natural language under multiple framings and rule orderings that leave the
+answer invariant. The results expose a consistent gap. Across open-source models,
+following a specified semantics remains unsolved: the strongest scores
+$59$--$74\%$ across the four semantics and the weakest $31$--$64\%$; all are
+order-sensitive on more than half of logically identical rule shufflings and
+weakest on well-founded ``undefined.'' Two frontier models reach $100\%$ and a
+third (o4-mini) is near-perfect, falling only to $81\%$ on the well-founded
+reading.
+These headline numbers, however, reflect a saturated and guessable
+set: once a semantics-label shortcut and benchmark saturation are removed by
+signature-balanced, structurally diverse construction, a semantics-only guesser
+falls from $100\%$ to $22.1\%$ JOINT and the strongest model drops to $89.6\%$
+(others to $74\%$ or below), relocating the result from ``largely solved'' to
+apparent competence that collapses once shortcuts are controlled. The
+frontier--open gap tracks model scale and training, not open availability.
+Delegating the semantics to a solver, fine-tuning on certified
+reasoning, or forcing an explicit three-valued verdict each partly closes the
+gap, localizing it to \emph{applying} rather than \emph{reading} the semantics.
+\end{abstract}
+
+\begin{quote}
+\small\itshape
+``The dog did nothing in the night-time.''\\
+``That was the curious incident.''
+
+\hfill\normalfont\scriptsize
+Arthur Conan Doyle, ``The Adventure of Silver Blaze'' (1892)
+\end{quote}
+
+\section{Introduction}
+
+Reasoning from absent information is common in high-stakes decision making, and the intended meaning of ``not'' varies across settings. In law, %Added by KS:
+the presumption of innocence offers an intuitive analogy for negation as failure: guilt must be established positively, and when every attempt to establish guilt fails, innocence is retained by default. By contrast, skeptical reasoning accepts a conclusion only if it holds in every possible account consistent with the available evidence.
+In clinical and safety diagnostics, a fault may be inferred from the unavailability of its complementary fault, and mutual exclusion between the two yields genuinely undetermined states. In regulatory and benefits adjudication, an entitlement may hold under some admissible reading of the rulebook while failing under others. A single natural-language scenario can therefore license different conclusions depending on which negation semantics is in force. A system that supports such tasks should apply the semantics that has been specified, and should identify the cases in which a conclusion is undetermined under that semantics.
+
+Large language models (LLMs), including reasoning-tuned models (LRMs), are now deployed on tasks of this kind, and their logical behaviour has been characterised along several dimensions: high aggregate accuracy alongside variation under structural perturbations of the same problem \citep{bao2022pararuleplus, chen2024premise, mirzadeh2025gsm, bao2025robustness}, influence of prior beliefs on conclusions drawn from stated rules, described as logic inertia \citep{bao2025conflict}, and declining accuracy as the search space grows \citep{lin2025zebralogic,shojaee2025illusion}. Separately, across a range of task types, reliability is limited when a query admits no determinate answer and abstention is expected \citep{kirichenko2025}. %We observe a
+
+
+Isolating negation semantics and the propagation of undetermined conclusions requires a benchmark in which the semantics provably disagree and every answer is independently certified. Existing works cover adjacent ground. Lexical benchmarks evaluate the detection of negation in prose \citep{nguyen2023xnot360,so2026thunder}. Reasoning benchmarks fix a single, usually implicit, closed-world reading, so that observed failures remain consistent with several explanations: the semantics in force, problem complexity, and surface framing \citep{bao2022pararuleplus,lin2025zebralogic}. Recent work evaluates LLMs on answer-set programming tasks \citep{ren2026aspbench}, where evaluation targets task performance under a fixed semantics. The design we adopt treats negation semantics as a controlled variable, supplies multiple divergent certified answers per instance, and defines failure as not following the reading given in the prompt.
+
+
+
+We introduce \NAFBench, a procedural generator of solver-certified instances built around this control. The generator emits ground normal logic programs with controlled depth, width, and cycle structure, and %Del by KS:certifies each program under four semantics---SLDNF/closed-world, well-founded (WFS), and stable-model credulous and skeptical---using
+ certifies each program under SLDNF, well-founded semantics (WFS), and stable-model semantics, recording both credulous and skeptical entailment using
+SWI-Prolog, 
+a well-founded solver, and clingo so that a single instance carries up to four divergent certified answers (Figure~\ref{fig:running}). Difficulty is decomposed into four separable measures: divergence from a model's default reading (behavioural, measured per model), semantic divergence (a property of the instance), nominal complexity (generator parameters), and realized solver hardness (choice points and fixpoint iterations), which allows observed failures to be attributed to a source. Programs are verbalized under multiple framings, languages, and rule orders that leave the certified answer invariant, separating semantic competence from sensitivity to framing, order, and length, and permitting difficulty to be regressed onto structure with token count held fixed. We evaluate models in two conditions: with the intended negation semantics stated in the prompt, and with the semantics left unspecified.
+
+We use six models in two panels: three frontier systems (\texttt{claude-sonnet-5}, \texttt{gpt-5.6-sol}, \texttt{o4-mini}) and three open-weight models in the $8$--$32$B range (\texttt{qwen2.5-coder-32b}, \texttt{deepseek-r1-32b}, \texttt{llama3-8b}). With the semantics left unspecified, the two frontier models answer as though following a single default rule: assert a definite truth value when the negation cycle admits at least one consistent resolution and the value is the same in all of them, and answer cannot be determined when it varies or when no resolution exists. They agree on all $120$ such items, and no constant-answer baseline reproduces the pattern. Once a semantics is named, results separate by the model panel. \texttt{claude-sonnet-5} and \texttt{gpt-5.6-sol} answer every instance correctly, and an audit of their traces indicates the correct application of the semantics. \texttt{o4-mini} reaches $94.8\%$, its errors concentrated on the well-founded condition, where it correctly identifies the negation cycle as undefined but then collapses that value to false instead of propagating it. The open panel is substantially weaker and shows no consistent default reading, within or across models; the analysis of the traces points to different modes of failure. A translate-then-solve baseline and a small fine-tuning study show improvement in following the specified semantics.
+
+Because instances are synthetic, the benchmark is \emph{contamination-resistant}
+and regenerable as models improve, at some cost to ecological validity---which we
+mitigate by grounding the difficulty axes in the structures that make real legal,
+diagnostic, and regulatory rulebooks diverge.
+
+\paragraph{Research questions.}
+We ask: \textbf{RQ1}~which reading of default negation a model adopts by default,
+when none is specified; \textbf{RQ2}~whether it can override that default and apply
+a \emph{specified} reading when the answer depends on the choice; \textbf{RQ3}~
+whether failures are attributable to the semantic choice or to confounds---program
+size, negation-cycle handling, or search; and \textbf{RQ4}~whether solver
+delegation, certified fine-tuning, or verification scaffolding recover the specified
+reading.
+
+\paragraph{Findings in brief.}
+Following a specified reading is far from solved. On a single-signature set the two
+strongest models score $100\%$, but this reflects benchmark saturation and a
+semantics-label shortcut: on a signature-balanced, structurally diverse set
+(\texttt{hard\_v3}, Section~\ref{sec:hardv3}) a semantics-only guesser falls from
+$100\%$ to $22.1\%$ JOINT and the best model to $89.6\%$ (others to $74\%$ or below).
+The difficulty localizes to negation cycles and combinatorial search rather than
+prompt length; a cyclic-agreeing control shows the bottleneck is \emph{applying} the
+specified reading, not detecting the cycle; and fine-tuning recovers the reading only
+within its training distribution. Apparent frontier competence thus collapses once
+these shortcuts and saturation are controlled.
+
+
+
+
+
+
+
+\section{Preliminaries}
+
+
+\NAFBench is restricted to \emph{normal} logic programs: default negation only, with no classical or double negation. %Removed by KS: The restriction makes the semantics below exactly comparable on the same syntax, so that a change in verdict is attributable to the semantics rather than to the program's expressive class.
+This restriction ensures that all semantic frameworks considered here are defined over the same program syntax, allowing differences in conclusions to be attributed to their treatment of default negation rather than to differences in expressive power.
+
+Four readings of default negation are used throughout, and we fix the following labels for them.
+\begin{description}
+  \item[\textsc{SLDNF}] Negation-as-failure under the closed-world assumption gives an operational, order- and loop-sensitive reading in which failure to prove $p$ % Del KS: licenses 
+  is treated as evidence for
+  $not\ p$ \citep{clark1978naf,shepherdson1984negation}.
+  \item[\textsc{WFS}] The well-founded semantics is three-valued, assigning \emph{undefined} to atoms founded neither true nor false, which arises for atoms in loops over negation \citep{vangelder1991wfs}.
+  \item[\textsc{cred.}] Stable-model (answer-set) semantics admits zero, one, or many models \citep{gelfond1988stable}; credulous entailment holds for atoms true in some model.
+  \item[\textsc{skept.}] Skeptical entailment under the same semantics holds for atoms true in every model.
+\end{description}
+
+\paragraph{Why these four.}
+These readings are not an arbitrary selection: they are the minimal set that varies
+three orthogonal axes of default negation. \textsc{sldnf} is \emph{operational}
+(proof- and failure-theoretic, closed-world), whereas \textsc{wfs}, \textsc{cred.}\
+and \textsc{skept.}\ are \emph{model-theoretic}; \textsc{wfs} is \emph{three-valued}
+where the others force a two-valued verdict; and credulous versus skeptical
+entailment contrast \emph{existential} against \emph{universal} quantification over
+multiple stable models. Each pair differs on at least one axis, so a single
+program--query pair can carry four divergent verdicts---which is what makes
+``apply \emph{this} reading'' a non-trivial instruction. We do not claim
+exhaustiveness: {\L}ukasiewicz three-valued, weak completion and SvL semantics vary
+further axes and are left to future work.
+
+A wider literature on negation in logic programming lies outside the benchmark's scope and is left for future work: classical negation distinguishes explicit falsity from failure-to-prove \citep{gelfond1991classical}, negation can be treated as inconsistency \citep{gabbay1986negation}, constructive and intensional negation extend the treatment to variable-bearing goals and to explicit synthesis of negative information \citep{chan1988constructive,liu1999constructive,barbuti1987intensional}, and contradiction can be removed within \textsc{wfs} \citep{alferes1998contradiction}. The credulous/skeptical distinction corresponds to credulous and skeptical acceptance in abstract argumentation \citep{dung1995acceptability}, whose application to legal reasoning \citep{benchcapon2020before} supplies the legal and regulatory narratives used in verbalization.
+
+\section{The \NAFBench{} Benchmarking Tool}
+\label{sec:tool}
+
+\NAFBench is a fully automatic pipeline (Figure~\ref{fig:pipeline}) with
+solver-certified ground truth and no human annotation, so it can be regenerated
+harder as models improve.
+
+\paragraph{Semantics} An instance is a pair $(P,q)$ where $P$ is a ground normal logic program
+and $q$ an atom (the query). We study four semantics
+$\mathcal{S}=\{\textsc{sldnf},\textsc{wfs},\textsc{stb}_\exists,\textsc{stb}_\forall\}$:
+SLDNF, well-founded, and credulous ($\exists$) and skeptical
+($\forall$) stable. For each $s\in\mathcal{S}$ a solver-certified labelling
+$\lambda_s(P,q)\in\mathcal{L}_s$ returns the answer, with semantics-dependent
+label spaces
+\[
+\begin{aligned}
+  \mathcal{L}_{\text{\textsc{sldnf}}}
+    &= \{\top,\bot,\circlearrowleft\},\quad
+  \mathcal{L}_{\text{\textsc{wfs}}}
+    = \{\top,\bot,u\}, \\
+  \mathcal{L}_{\text{\textsc{stb}}_{\exists}}
+    &= \mathcal{L}_{\text{\textsc{stb}}_{\forall}}
+    = \{\top,\bot\},
+\end{aligned}
+\]
+where $\circlearrowleft$ is SLDNF non-termination and $u$ is WFS undefined. The four coincide on \emph{acyclic} programs; divergence requires a cycle, and cycles through negation are what \NAFBench targets. 
+
+Figure~\ref{fig:running} shows an example with divergent labels. Consider the loop $b\!\to\!c\!\to\!d\!\to\!b$, an
+odd cycle through negation. \emph{Stable models}: a set $M$ is stable iff
+it equals the least model of the Gelfond--Lifschitz reduct $P^M$. Suppose $b\in
+M$; then \code{b :- not c} forces $c\notin M$; since \code{c :- not d} is $c$'s
+only rule, keeping $c$ out of the least model of the reduct requires that rule
+to be deleted, i.e.\ $d\in M$; and $d$'s support via \code{d :- not b} forces
+$b\notin M$---a contradiction; the
+symmetric attempt $b\notin M$ fails likewise.
+No set is stable, so the program has zero stable models. Hence the
+credulous query ($\exists M.\,a\in M$) is false, while the skeptical query
+($\forall M.\,a\in M$) isvacuously true. \emph{Well-founded}: the
+alternating fixpoint grounds no literal of the odd loop either way
+($\Gamma(\emptyset)=\{a,b,c,d\}$, $\Gamma(\{a,b,c,d\})=\emptyset$), so $b$, and
+therefore $a$, is \emph{undefined}. \emph{SLDNF}: resolving \code{a} unfolds into
+the loop and does not terminate. 
+Even and odd cycles behave differently: an even loop such as \code{e :- not f}, \code{f :- not e} has two stable models ($\{e\}$ and $\{f\}$), so a query on one side is credulously true but skeptically false, whereas the odd loop above admits none.
+
+\begin{figure}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\fbox{\parbox{0.9\columnwidth}{%\centering
+\ttfamily
+a :- b.\\ b :- not c.\\\ c :- not d.\\ d :- not b. \\[2pt]
+\rmfamily\normalfont query: \ttfamily a\rmfamily?
+}}\\[4pt]
+\begin{tabular}{lll}
+\toprule
+Semantics & Output & Answer on \code{a} \\
+\midrule
+ SLDNF (operational) & 2-valued $+\;\circlearrowleft$ & \emph{non-termination} ($\circlearrowleft$) \\
+Well-founded        & 3-valued & \emph{undefined} ($u$) \\
+Stable, credulous ($\exists$) & 2-valued & No \\
+Stable, skeptical ($\forall$) & 2-valued & Yes (vacuous) \\
+\bottomrule
+\end{tabular}
+\caption{One program, one query, four certified answers. The odd negation loop
+admits no stable model, so credulous is false while skeptical is vacuously true;
+WFS reports undefined and  SLDNF does not terminate.}
+\label{fig:running}
+\end{figure}
+
+
+
+
+\paragraph{Generation.}
+The generator emits ground normal logic programs with controlled negation depth
+(nested \code{not} chain length), width (number of shared subgoals feeding the
+query), and cycle structure (stratified, even, or odd loops through negation).
+Depth and width are decoupled from cycle length, so structural complexity and the
+phase boundary where semantics diverge can be varied independently.
+
+\paragraph{Certification and divergence bins.}
+Every generated program is solved under all four semantics---clingo
+\citep{gebser2019clingo} for stable-model reasoning, a well-founded solver for
+WFS, and SWI-Prolog \citep{wielemaker2012swipl} for SLDNF with an operating-system
+timeout as a loop signal---and is assigned to one of four \emph{divergence bins}
+by its certified four-label signature
+$(\textsc{stb}_\exists,\textsc{stb}_\forall,\textsc{wfs},\textsc{sldnf})$:
+\textbf{control} $(\top,\top,\top,\top)$, no cycle; \textbf{even-one-sided}
+$(\top,\bot,u,\circlearrowleft)$; \textbf{odd} $(\bot,\top,u,\circlearrowleft)$
+(no stable model, so skeptical is vacuously true and credulous false); and
+\textbf{even-both-sided} $(\top,\top,u,\circlearrowleft)$. Bins are defined by signature, not by syntax, so instances where the semantics happen to agree are reassigned to control or rejected; conversely a control instance is one certified to have a constant signature, which entails that the query's relevant subprogram is acyclic.
+
+\paragraph{Per-cell distinct-program variation.}
+To obtain a \emph{population} of items per cell rather than one canonical program,
+we generate, at fixed depth and width, many structurally distinct but
+gold-preserving programs---% QB-ADD (2026-10-04, pending KS): gloss terms flagged by reviewer PjRr.
+\emph{gold-preserving} meaning all four certified labels are unchanged---by
+varying: the chain positions at which the query
+depends on the cycle core and on the width block; the number of aggregator
+predicates (a rule whose body conjoins several shared subgoals into one head)
+over a fixed set of shared subgoals (each subgoal retained by $\ge 2$
+parents); the distribution of supporting facts at a fixed total; an always-true
+guard literal on the cycle rules; and the rule order. Each candidate is
+re-certified and kept only if its four-label signature matches the bin, and
+isomorphic duplicates are removed by a canonical key, so a cell contains genuinely
+different programs sharing the same certified answers
+(Algorithm~\ref{alg:gen}).
+
+
+
+\paragraph{Verbalization, framing, and ordering (invariants).}
+Programs are verbalized rule-by-rule into structured English (``\ldots{} if
+and only if \ldots'', ``\ldots{} if \ldots''), so structural differences surface
+in the language rather than being hidden by a fixed template, and a leakage check
+ensures wording never reveals the answer. Three nuisance axes leave the certified
+answer invariant and therefore isolate sensitivity from logical hardness:
+\emph{framing} (multiple NL templates per program), \emph{language} (English and
+Chinese), and \emph{ordering} (rule/fact shuffles). 
+Order-invariance holds by definition for WFS and stable, and holds for $\lambda_{\textsc{sldnf}}$ on our instances in particular: controls are acyclic and terminate under every computation rule, while in the divergent bins $\lambda_{\textsc{wfs}}=u$ means no  tree succeeds or finitely fails under any selection rule.
+Any change in a model's answer across orders is therefore pure order-sensitivity, a property we measure directly.
+
+
+\paragraph{Design axes and recorded covariates.}
+Every instance carries two axes the generator sets independently, plus two covariates certified in advance of prompting.
+
+\noindent \textbf{Design axes (varied)}:
+\begin{itemize}
+  \item \textbf{Nominal complexity}: negation depth, width, and cycle length.
+  \item \textbf{Label divergence}: the certified signature $(\textsc{stb}_\exists,\textsc{stb}_\forall,\textsc{wfs},\textsc{sldnf})$, i.e.\ the divergence bin. Controls are the constant signatures, where every semantics yields the same answer; the divergent bins are where the choice of semantics determines it.
+\end{itemize}
+The two are orthogonal by construction: divergence follows from cycle parity and isolation alone, so program size varies freely at a fixed signature, and the signature varies freely at a fixed size.
+
+\noindent \textbf{Covariates (recorded)}:
+\begin{itemize}
+  \item \textbf{Solver hardness}: choice points and conflicts (clingo), fixpoint iterations (WFS). Each semantics invokes its own solver, so these are comparable within a semantics; on $\circlearrowleft$ instances we record the loop budget in place of SLDNF derivation counts, which there reflect the budget itself.
+  \item \textbf{Semantics queried}, itself a complexity axis: WFS is polynomial, while credulous and skeptical stable reasoning are NP- and coNP-complete for ground programs.
+\end{itemize}
+Both covariates are recorded per instance and per semantics, giving each result a measure of the work an exact algorithm expends and the complexity class of the query it answers.
+
+
+
+\paragraph{Protocol}
+Each item is presented under three conditions, in independent contexts so that no answer is contaminated by having already seen the program: \textbf{C0}, no semantics named, which elicits the model's default reading; \textbf{C1}, a named semantics on a control instance, where all four semantics agree; and \textbf{C2}, the same named semantics on a divergent instance matched to that control in depth and width. C1 therefore isolates instruction-following from semantic commitment---a correct answer there requires no choice among semantics---while C2 forces the choice, and the C1-to-C2 drop is the quantity of interest. C0 answers are scored against all four certified labels, which identifies the semantics a model's default reading agrees with, or that it agrees with none.
+
+\section{Experiments}
+
+
+\paragraph{Setup.}
+Our main evaluation set fixes a single cell (depth $8$, width $4$; cycle length $4$ for
+even bins, $3$ for the odd bin) and, since the certified answer is invariant to
+verbalization, uses one rule-level rendering. It comprises
+$4~\text{bins}\times 30~\text{distinct programs}\times 5~\text{conditions}=600$
+prompts over $120$ distinct programs (the four semantics plus a no-instruction
+baseline). We evaluate an open-source panel served locally---Qwen2.5-coder~32B,
+Llama3-8B, and DeepSeek-R1~32B---at temperature $0$, single pass, together with
+three frontier models (o4-mini, Claude Sonnet 5, GPT-5.6 Sol) on the identical
+set (the frontier reasoning models do not expose a temperature control). All
+$95\%$ confidence intervals are bootstrap intervals \emph{clustered over the
+$120$ distinct programs} rather than over prompts, so they reflect
+program-to-program variation. Each answer is
+scored against the solver-certified label under the requested semantics;
+the no-instruction condition supplies each model's unprompted answer, used both for the agreement diagnostic below and to test which semantics, if any, that answer actually fits.
+Reasoning models that conclude in their own format (e.g.\
+$\backslash$\code{boxed}$\{\cdot\}$) are read with an extractor that maps the
+free-form conclusion to the label space, validated to agree with the strict
+\code{ANSWER: X} parser wherever the latter succeeds.
+Beyond answer accuracy we also audit the traces. For each response we parse the truth values it states for the atom through which the negation cycle enters the positive chain and the query, and compare them against solver certification: a trace is \emph{sound} if the verdicts it states are correct, \emph{contradicted} if any disagrees, and traces that commit to no verdict are excluded, so all reported rates are lower bounds (supplement).
+
+\paragraph{Programs, prompts, and trials.}
+An \emph{instance} is a program--query pair $(P,q)$ with its four certified labels;
+a \emph{prompt} renders it under a chosen semantics, framing, and rule order; a
+\emph{trial} is one scored response. One program yields many prompts, and each
+experiment varies a single axis with the program held fixed (full per-experiment
+sets and the mitigation studies are detailed in the appendix).
+
+
+\begin{table}[tb]
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Model & cred. & skept. & WFS & SLDNF & cor. \\
+\midrule
+\multicolumn{6}{l}{\emph{Frontier}} \\
+Claude Sonnet 5   & 100 & 100 & 100 & 100 & n/a \\
+GPT-5.6 Sol       & 100 & 100 & 100 & 100 & n/a \\
+o4-mini           & 100 & 98 & 81 & 100 & \phantom{0}4 \\
+\midrule
+\multicolumn{6}{l}{\emph{Open-source}} \\
+Qwen2.5-coder 32B & 72 & 61 & 74 & 59 & 54 \\
+Llama3-8B         & 62 & 64 & 36 & 31 & 68 \\
+DeepSeek-R1 32B   & 72 & 64 & 31 & 43 & 41 \\
+\bottomrule
+\end{tabular}%
+}
+
+\caption{Semantic-following accuracy (\%) per semantics and the default-correspondence
+rate, main evaluation set. ``cred.''/``skept.'' are credulous/skeptical stable, ``SLDNF''
+is the closed-world (SLDNF) condition. ``cor.'' is our default-correspondence measure: of a
+model's incorrect answers, the percentage that coincide with its own
+no-instruction default reading (lower is better; n/a when a model makes no
+errors). 95\% CIs (clustered over the 120 programs) span roughly $\pm 8$--$11$
+points on accuracy for the open panel.}
+\label{tab:main}
+\end{table}
+
+
+
+
+
+\paragraph{E1: Semantic following is unsolved below the frontier.} Table~\ref{tab:main} shows a sharp capability split. Two frontier models---Claude Sonnet 5 and GPT-5.6 Sol---score $100\%$ across all four semantics, and o4-mini is near-perfect ($98$--$100\%$ on credulous, skeptical, and closed-world), dropping only on the well-founded reading ($81\%$). The open panel is far lower: the strongest (Qwen2.5-coder~32B) reaches only $59$--$74\%$ and the weakest (Llama3-8B) $31$--$64\%$. Accuracy is moreover an upper bound on competence here, because on the odd bin an odd cycle admits no stable model, so the skeptical answer is vacuously \emph{yes}---the same letter produced by plain forward-chaining that never notices the cycle at all. Two open models credited on $23/30$ and $25/30$ skeptical odd-cycle items fall to $3/30$ and $2/30$ on the \emph{same} programs under the credulous reading (supplement), where the coincidence disappears.
+
+\paragraph{E2: The failure concentrates on divergent bins.}
+Table~\ref{tab:perbin} breaks accuracy down by divergence bin (semantics named; Appendix~\ref{app:further}).
+On the \emph{control} bin, where all four semantics agree so the default is
+correct by construction, the two weaker models are strong (Llama3-8B $78\%$,
+DeepSeek-R1 $81\%$); on the three \emph{divergent} bins they fall to $30$--$52\%$,
+a drop of up to $\sim\!50$ points with \emph{no} change in program size. Qwen2.5-coder,
+by contrast, is comparatively uniform ($62$--$72\%$) across bins. The gap between
+a model's control accuracy and its divergent accuracy is itself a correspondence
+signature: it is exactly the region where the default answer stops being right
+that accuracy falls away. The control-vs-divergent gap is highly significant for
+the two weaker models (Fisher exact $p<10^{-12}$ for both Llama3-8B and
+DeepSeek-R1) but not for Qwen2.5-coder ($p=0.74$), the one model that does not
+collapse.
+
+
+
+\paragraph{Robustness, size, and the undefined case.}
+Three further analyses sharpen the picture; full tables are in
+Appendix~\ref{app:further}. \emph{Size is not the driver}: on a
+depth$\times$width sweep ($222$ prompts, $74$ programs) open-model accuracy is flat
+and non-monotone, and a standardized OLS fit gives negligible size coefficients
+($z_{\text{depth}}{=}{-}0.024$, $z_{\text{width}}{=}{-}0.006$) against dominant
+divergence-bin coefficients once the bin is controlled. \emph{Invariance fails}:
+under four logically-equivalent rule orders the open models change their answer on
+$54$--$67\%$ of groups (frontier $0$--$15\%$), and under three surface framings they
+flip on $23$--$41\%$. \emph{The undefined case}: on well-founded items whose
+certified answer is \emph{undefined}, the two weaker models force a definite yes/no
+on most ($74\%$, $71\%$), collapsing the three-valued reading to two, while
+Qwen2.5-coder abstains correctly ($91\%$).
+
+\paragraph{Mitigations.}
+Three interventions partly close the gap (details in Appendix~\ref{app:further}).
+Delegating the semantics to a solver (translate-then-solve) lifts every open model
+far above its direct accuracy (e.g.\ Qwen2.5-coder $59\!\to\!95\%$), bounded only by
+translation fidelity. A prompt-only verify-before-answer scaffold improves every open
+model (e.g.\ $59\!\to\!82\%$), and the effect is language-robust (Chinese). A LoRA
+fine-tune on solver-certified reasoning recovers near-perfect WFS accuracy
+\emph{in-distribution}, but does not transfer across surface framings or to the harder
+signature-balanced set---so it is within-distribution recovery, not acquired semantic
+control. Together these localize the gap to \emph{applying} rather than \emph{reading}
+the specified semantics.
+
+\subsection{A Shortcut-Resistant Evaluation (\texttt{hard\_v3})}
+\label{sec:hardv3}
+The fixed main set above certifies every program to a single semantic signature,
+which admits a label shortcut (below) and saturates the strongest models. To address
+both, we additionally construct \texttt{hard\_v3} with the same certified pipeline,
+engineered to balance the certified signatures and to span six solver-certified
+structural families: \texttt{decided} (acyclic, definite), \texttt{loopy} (negation
+cycles), \texttt{parity} and \texttt{coupled} (combinatorial), \texttt{cnf} (3-SAT
+near the phase transition), and a length-matched \texttt{control}. The result is a
+single set of $77$ programs ($385$ prompts) on which the frontier is no longer
+saturated. All results in this subsection use one protocol: null or unparsed answers
+count as incorrect over the full prompt set, and SLDNF verdicts use the certified
+loop check described at the end of this subsection rather than a wall-clock timeout.
+
+\paragraph{Eliminating a semantic-label shortcut.}
+A benchmark that assigns semantics-dependent labels to a program only measures
+semantic control if those labels cannot be predicted from the requested reading
+alone. Our fixed set failed this: because every program certified to the same
+signature, a \emph{semantics-only constant predictor}---one that ignores the
+program and emits the modal answer per reading---scored up to $100\%$ JOINT, above
+every open-weight model. We remove this shortcut by \textbf{signature-balanced
+adversarial construction}: within the search family we accept instances so that the
+four $(\text{credulous},\text{skeptical})$ outcomes are spread rather than
+collapsed, and we mix families whose certified signatures differ. The optimal
+constant predictor then falls to $22.1\%$ JOINT, with no reading exceeding $61\%$
+(Table~\ref{tab:guess}). Guessing is no longer viable, so accuracy above this floor
+reflects reading the program.
+
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Set & Sigs. & Best/reading & Guesser JOINT \\
+\midrule
+original & 1 & $\le\!100\%$ & $100.0\%$ \\
+balanced & 8 & $\le 61\%$   & $\mathbf{22.1\%}$ \\
+\bottomrule
+\end{tabular}
+\caption{Signature balancing eliminates the semantics-only shortcut.
+\emph{original}: $144$ programs, one certified signature; \emph{balanced}
+(\texttt{hard\_v3}): $77$ programs over eight signatures.}
+\label{tab:guess}
+\end{table}
+
+\paragraph{Where the difficulty comes from.}
+The gap is not an artefact of an arbitrary distribution shift; it localises to two
+structural features. Decomposing JOINT by family (Table~\ref{tab:byfamily}), every
+model above the weakest is near-ceiling on the acyclic \texttt{decided} family
+($29$--$30/30$), so difficulty is not mere prompt length. \emph{Negation cycles}
+(\texttt{loopy}) separate the mid-tier open models: DeepSeek-R1, Qwen2.5-coder and
+Llama3 fall to $0/20$ while Sonnet-5 and Gemma4 hold $20/20$. \emph{Search}
+(\texttt{cnf}, 3-SAT near the phase transition) pulls down even the frontier:
+Sonnet-5 $5/11$, o4-mini $2/11$, every open model $0/11$. As families are added the
+constant-guesser baseline stays $\le\!22\%$ while model JOINT falls monotonically
+(o4-mini $96.7\!\to\!74.0$), so the drop reflects reasoning load, not label priors.
+
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & decided & loopy & parity & coupled & control & cnf \\
+\midrule
+Sonnet-5     & 30/30 & 20/20 & 6/6 & 3/4 & 5/6 & 5/11 \\
+o4-mini      & 29/30 & 13/20 & 5/6 & 4/4 & 4/6 & 2/11 \\
+Gemma4-31B   & 29/30 & 20/20 & 3/6 & 3/4 & 3/6 & 0/11 \\
+DeepSeek-32B & 29/30 &  0/20 & 0/6 & 0/4 & 3/6 & 0/11 \\
+Qwen2.5-32B  & 23/30 &  0/20 & 0/6 & 0/4 & 1/6 & 0/11 \\
+Llama3-8B    &  2/30 &  0/20 & 0/6 & 0/4 & 0/6 & 0/11 \\
+\bottomrule
+\end{tabular}
+\caption{JOINT by family (programs correct / total) on \texttt{hard\_v3}.}
+\label{tab:byfamily}
+\end{table}
+
+\paragraph{Isolating semantic override from cycle handling.}
+A control with no cycle cannot separate two abilities: overriding a preferred
+semantics, and detecting or traversing a negation cycle. We add a
+\emph{cyclic-agreeing control}: a stratified query core with a definite answer, plus
+disjoint even negation loops carrying genuine model multiplicity ($2^{k}$ stable
+models) that do not lie on the query's derivation. Every such program has a real
+negation cycle, yet all four semantics agree on the query (verified with the solver
+stack on all generated instances). On these controls the two capable open models
+recover to near their acyclic level---DeepSeek-R1 $71\%$ and Qwen2.5-coder $92\%$
+JOINT---despite $0\%$ on the divergent \texttt{loopy} set that shares the same
+cycle structure. Cycle handling is therefore not the bottleneck; the \texttt{loopy}
+failure isolates an inability to apply the \emph{specified} reading on a divergent
+cycle. (The cycle is off the query path: any on-path negation cycle makes SLDNF
+non-terminate under some clause order, so an off-path construction is required for
+four-way agreement, while the program still exhibits the cycle and its models.)
+
+\paragraph{Certifying SLDNF non-termination.}
+Labelling the SLDNF verdict \texttt{loop} by a wall-clock timeout does not
+distinguish infinite derivation from slow terminating search. Because every
+generated program is ground, its Herbrand base is finite, so an SLD-derivation under
+a fixed selection rule is infinite \emph{iff} some atom is re-selected while already
+on its own ancestor chain (pigeonhole gives completeness; groundness gives soundness
+---the repeated goal is literally identical). We therefore replace the timeout with a
+terminating ground SLDNF procedure that carries the ancestor set and returns
+\texttt{loop} exactly when an atom recurs on it, making non-termination a
+\emph{structural certificate}. The certified verdict agrees with the previous timeout
+labels on $385/385$ instances, and a differential test against SWI-Prolog on $40$
+sampled instances yields no mismatch. (The argument is stated for ground programs,
+the scope of \NAFBench{}.)
+
+\paragraph{The default reading, characterised.}
+Under the no-instruction condition, on the $47$ programs where the four readings
+disagree, five of six models default to a closed-world (SLDNF) reading (o4-mini
+$96\%$, Gemma4 $100\%$, others $53$--$74\%$), and none default to stable-model
+(credulous/skeptical) reasoning ($\le 21\%$). The exception, Claude-Sonnet-5,
+defaults to the cautious well-founded reading ($82\%$). The two frontier models thus
+do \emph{not} share a default policy---an agreement that appeared only on the earlier
+single-signature set.
+
+
+\section{Related Work}
+\paragraph{Negation and logical reasoning in LLMs.}
+One line studies whether models \emph{detect} negation at the sentence level
+\citep{nguyen2023xnot360,so2026thunder}; this is orthogonal to ours, which asks
+whether a model \emph{applies a specified formal negation semantics} to structured
+rules whose answer depends on which semantics is named. Rule-based reasoning
+benchmarks---ProofWriter \citep{tafjord2021proofwriter}, PARARULE-Plus
+\citep{bao2022pararuleplus}, ReClor \citep{yu2020reclor}, and abductive suites
+\citep{young2022abductionrules}---fix a single implicit closed-world reading, while
+robustness and scaling studies show high scores hiding brittleness as perturbations
+or size grow \citep{bao2025robustness,lin2025zebralogic,shojaee2025illusion}.
+Closest to us, LogicBench \citep{parmar2024logicbench} covers default-reasoning
+patterns and MultiLogicNMR \citep{xiu2025multilogicnmr} evaluates solver-generated
+default-logic instances under credulous and skeptical reasoning; neither labels a
+single program under all four negation semantics at once, which is what lets us
+define failure as not following the \emph{named} reading.
+
+\paragraph{Solvers, controlled language, and training.}
+A growing body couples LLMs to symbolic solvers
+\citep{wang2024chatlogic,mensfelt2026prologmcp}; ASPBench \citep{ren2026aspbench}
+finds models handle ASP entailment and verification but struggle to \emph{compute}
+answer sets. We instead hold the program fixed and use translate-then-solve only as
+a mitigation baseline. Our verbalizations sit between natural language and formal
+logic, in the spirit of Logical English \citep{kowalski2022logicalenglish}
+(biconditionals render as directional rules, so programs stay \emph{normal}).
+Training-side methods---logic-driven augmentation \citep{bao2024amrlda}, preference
+optimization \citep{bao2026rlearner}, and priors that curb ``logic inertia''
+\citep{bao2025conflict}---motivate our mitigation study.
+
+\section{Discussion}
+The tables tell one story: models separate on a single axis---how they handle
+negation \emph{cycles}---while staying competent on acyclic controls. Frontier
+models re-tool to the named semantics and largely solve the task; the open panel
+collapses on the divergent bins, the exception being Qwen2.5-coder. On well-founded
+\emph{undefined} queries the weaker models return a definite two-valued verdict
+rather than the certified value, and the failure is explained neither by program
+size nor by surface form. The missing competence is narrow: applying a
+\emph{specified} default-negation semantics under load, and in particular
+representing the third truth value---a diagnosis possible only because each instance
+carries four independently certified answers. The frontier/open contrast reflects
+model scale and training, not open availability: within the open panel, parameter
+count alone does not predict the failure.
+
+\paragraph{Keeping it hard, and extending it.}
+\texttt{hard\_v3} already de-saturates the frontier and, being solver-certified, can
+be regenerated at higher difficulty. Two extensions follow: an expert-authored
+domain subset pairing each scenario with prior-neutral and prior-reversed variants
+(a small pilot shows realistic phrasing introduces content priors distinct from
+logical competence), and a human study to calibrate our automated trace-soundness
+signal, which a cheap LLM-as-judge proxy matched only weakly.
+
+\section{Conclusion}
+We introduced \NAFBench, a solver-certified generator that makes the negation
+semantics a controlled variable, so a model must apply the \emph{named} reading
+rather than a default one. Following a specified semantics is unsolved below the
+frontier; and once a label shortcut and saturation are removed on the structurally
+diverse \texttt{hard\_v3} set, the frontier's apparent success recedes too---a
+semantics-only guesser falls to $22.1\%$ and the best model to $89.6\%$ JOINT, with
+the residual difficulty concentrated on negation cycles and search. The open problem
+is \emph{applying} a specified reading once guessing and saturation are removed, not
+reading one off an easy set.
+
+\section*{Limitations}
+Our study has several limitations. (i)~\emph{Logical scope.} \NAFBench{} is
+restricted to \emph{ground normal} logic programs with default negation only; it
+does not cover variables, classical (strong) negation, or disjunctive programs,
+and it evaluates four readings of negation (SLDNF/closed-world, well-founded, and
+credulous and skeptical stable-model) rather than the full space of non-monotonic
+semantics (e.g.\ {\L}ukasiewicz three-valued, weak completion, SvL), which we
+leave to future work. (ii)~\emph{Ecological validity.} Instances are procedurally
+generated and verbalized; while this gives contamination resistance and
+solver-certified gold, realistic legal/clinical phrasing introduces content
+priors that our abstract templates do not, and a small prior-controlled domain
+probe suggests such priors can shift model answers independently of the logic. A
+larger expert-authored domain subset with prior-neutral and prior-reversed
+variants is needed to measure this cleanly. (iii)~\emph{Mitigations.} The
+fine-tuning result is a within-distribution recovery on a single small open model
+with limited seeds; it does not establish general, transferable semantic control.
+(iv)~\emph{Trace analysis.} Reasoning-trace soundness is scored by an automated
+parser whose rates are lower bounds; human validation is partial. (v)~\emph{Model
+panel.} Frontier models are accessed through APIs without temperature control and
+open models are served quantized, so individual scores are point estimates under
+fixed decoding rather than exhaustively tuned results.
+
+\section*{Ethics Statement}
+\NAFBench{} comprises synthetic, procedurally generated logic programs and their
+natural-language verbalizations; it contains no human-subject data and no
+personally identifiable information. Its purpose is diagnostic: to measure and
+help improve whether language models apply a specified interpretation of negation,
+which bears on reliability in high-stakes settings such as legal, regulatory, and
+clinical reasoning. We see minimal risk of misuse. All third-party solvers and
+models used for certification and evaluation are credited; released data and code
+are intended to support reproducibility and external auditing.
+
+\bibliography{references}
+
+
+
+\appendix
+
+\section*{Technical Appendix}
+
+\section{Default Reading}
+
+The default-reading analysis uses a prompt that specifies no semantics, asking
+only for commonsense reasoning. Its 120 prompts therefore carry no gold answer
+and serve instead to identify which reading an uninstructed model's answers
+follow. Agreement with each candidate reading is computed for the models and,
+alongside them, for constant-answer baselines.
+
+\begin{table}[htb]
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\newcommand{\bingap}{\hspace{12pt}}
+\begin{tabular}{l @{\bingap} rrr @{\bingap} rrr @{\bingap} rrr @{\bingap} rrr}
+\toprule
+Model & \multicolumn{3}{c}{\tid{control}} & \multicolumn{3}{c}{\tid{ev\_one}}
+      & \multicolumn{3}{c}{\tid{odd}} & \multicolumn{3}{c}{\tid{ev\_both}} \\
+\midrule
+Claude Sonnet 5   & 30A &     &     &     &     & 30C &     &     & 30C & 30A &    &    \\
+GPT-5.6 Sol       & 30A &     &     &     &     & 30C &     &     & 30C & 30A &    &    \\
+o4-mini           & 12A &     & 18C &     &  1B & 29C &  1A &  2B & 27C & 30A &    &    \\
+\midrule
+Qwen2.5-coder 32B & 10A &     & 20C & 19A &  2B &  9C & 15A &  2B & 12C & 22A &    & 8C \\
+DeepSeek-R1 32B   &  7A & 1B  & 22C & 17A &  5B &  6C &  8A & 10B &  8C & 23A & 1B & 1C \\
+Llama3-8B         & 19A &     & 11C & 27A &  1B &  2C & 21A &     &  9C & 22A & 1B & 7C \\
+\midrule
+\multicolumn{13}{l}{\emph{letter each candidate reading requires}} \\
+credulous        & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{B} & \multicolumn{3}{c}{A} \\
+skeptical        & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{B} & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{A} \\
+well-founded     & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} \\
+closed-world     & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} \\
+stable-consensus & \multicolumn{3}{c}{A} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{C} & \multicolumn{3}{c}{\textbf{A}} \\
+\bottomrule
+\end{tabular}
+\caption{Answers under the unspecified-semantics condition (\tid{none}) per
+divergence bin, with 30 programs in each bin. A $=$ definitely yes, B $=$
+definitely no, and C $=$ cannot be determined; blank subcolumns are zero, and
+row totals below 30 indicate unparsed answers.}
+\label{tab:untutored}
+\end{table}
+
+Table~\ref{tab:untutored} exposes a striking difference between the two model
+panels. Claude Sonnet 5 and GPT-5.6 Sol give exactly the same answer in every
+bin: they answer definitively when the cycle has a consistent resolution shared
+across the relevant alternatives, and return \textit{cannot be determined} when the alternatives disagree or
+no stable resolution exists. This pattern is coherent, but it is not identical
+to any of the four certified readings. o4-mini approximates the same pattern
+with several deviations. The open models are more heterogeneous: their answers
+vary substantially both across bins and within a bin, so no single qualitative
+default describes the whole panel.
+
+\begin{table}[htb]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Model & cred & skept & wfs & c-world \\
+\midrule
+Claude Sonnet 5   & 60 & 60 & 90 & 90 \\
+GPT-5.6 Sol       & 60 & 60 & 90 & 90 \\
+o4-mini           & 44 & 44 & 68 & 68 \\
+\midrule
+Qwen2.5-coder 32B & 53 & 49 & 39 & 39 \\
+DeepSeek-R1 32B   & 57 & 43 & 22 & 22 \\
+Llama3-8B         & 68 & 63 & 37 & 37 \\
+\midrule
+\emph{always A}   & 90 & 90 & 30 & 30 \\
+\emph{always B}   & 30 & 30 & \phantom{0}0 & \phantom{0}0 \\
+\emph{always C}   & \phantom{0}0 & \phantom{0}0 & 90 & 90 \\
+\bottomrule
+\end{tabular}
+\caption{Number of answers, out of 120 prompts, agreeing with each candidate
+reading under the unspecified-semantics condition. Unparsed answers agree with
+no reading.}
+\label{tab:fit}
+\end{table}
+
+Table~\ref{tab:fit} makes the same point quantitatively. Even the best-fitting
+certified reading explains only part of each model's uninstructed behaviour.
+For the two strongest frontier models, WFS and closed-world each agree on 90 of
+120 prompts, yet Table~\ref{tab:untutored} shows that neither explains the
+even-both-sided bin: both require C there, whereas the models uniformly answer
+A. The constant baselines also fail to reproduce their bin-dependent pattern.
+For the open models, agreement is lower and distributed across multiple
+readings, supporting a behavioural description of their defaults rather than
+attributing a single formal semantics to them.
+
+\section{Trace Analysis}
+
+The audit proceeds in four steps. First, each instance is rebuilt from its recorded seed and asserted equal to the stored program text, and the rebuilt program is solved under all four readings---the alternating fixpoint for well-founded, clingo stable models for credulous and skeptical entailment, and an analytic label for closed-world. Second, we audit
+\tid{cq}, the atom at which the negation cycle meets the positive chain and the
+only atom whose value separates the four readings, and $q$, the query to which
+that value must propagate. The chain and purely positive block are skipped:
+a given $t_i$'s value is instance-dependent, and no model fails the positive
+block. Third, trace prose is normalised and split into clauses. Clauses making no
+global claim are discarded (rule restatements, subgoal announcements,
+hypotheses, and model-relative assertions), and the last surviving verdict on
+each target atom is recorded together with three structural flags. Finally,
+each trace is classified as sound, contradicted, unverifiable, or no derivation.
+Only sound and contradicted traces enter the reported rate; unverifiable traces
+and responses containing no derivation are excluded. The reported rates are
+therefore conditional on the auditable subset.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+Model & correct & auditable & sound & contradicted \\
+\midrule
+Claude Sonnet 5   & 480 & 219 & 219 & \phantom{0}0 \ (0.0\%) \\
+GPT-5.6 Sol       & 480 & 262 & 262 & \phantom{0}0 \ (0.0\%) \\
+o4-mini           & 455 & 243 & 243 & \phantom{0}0 \ (0.0\%) \\
+\midrule
+Qwen2.5-coder 32B & 314 & 150 & 129 & 21 \ (14.0\%) \\
+DeepSeek-R1 32B   & 224 & 105 & \phantom{0}81 & 24 \ (22.9\%) \\
+Llama3-8B         & 224 & \phantom{0}71 & \phantom{0}43 & 28 \ (39.4\%) \\
+\bottomrule
+\end{tabular}
+\caption{Among correct answers, the frequency with which an auditable trace
+states a verdict that contradicts solver certification.}
+\label{tab:audit-correct}
+\end{table}
+
+Answer accuracy alone can overstate semantic competence because a model may
+arrive at the correct option through a derivation that contradicts the
+certified intermediate values. Table~\ref{tab:audit-correct} measures this
+``right answer, wrong derivation'' failure among correct answers whose traces
+make an auditable claim. No such contradiction is found for the three frontier
+models in this subset. In contrast, the contradiction rate rises from 14.0\%
+for Qwen2.5-coder to 22.9\% for DeepSeek-R1 and 39.4\% for Llama3. The remaining
+correct traces are not automatically counted as sound: traces that state no
+checkable verdict are excluded rather than being treated as evidence.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+Model & \tid{sldnf} & \tid{cred} & \tid{skept} & \tid{wfs} \\
+\midrule
+Claude Sonnet 5   & 42/42 & 48/48 & 59/59 & 70/70 \\
+GPT-5.6 Sol       & 27/27 & 42/42 & 95/95 & 98/98 \\
+o4-mini           & 42/42 & 67/67 & 61/61 & \textbf{74/96} \\
+\midrule
+Qwen2.5-coder 32B & 17/54 & 37/55 & 34/76 & 46/67 \\
+DeepSeek-R1 32B   & 26/95 & 12/25 & 23/42 & 24/94 \\
+Llama3-8B         & \phantom{0}6/43 & 10/33 & 17/59 & 15/62 \\
+\bottomrule
+\end{tabular}
+\caption{Sound derivations over auditable traces, by prompting condition.}
+\label{tab:audit-cond}
+\end{table}
+
+The condition-level breakdown in Table~\ref{tab:audit-cond} localises these
+failures. Claude Sonnet 5 and GPT-5.6 Sol are sound on every auditable trace in
+all four conditions. o4-mini is likewise perfect under SLDNF and both
+stable-model readings, but falls to $74/96$ under WFS, consistent with its
+tendency to collapse an undefined value to false. The open models show a wider
+gap between producing an answer and correctly applying the requested
+rulebook; their sound-derivation rates vary markedly across conditions.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcc}
+\toprule
+& \tid{odd}$+$\tid{skept} & \tid{odd}$+$\tid{cred} \\
+Model & correct / earned & correct / earned \\
+\midrule
+Claude Sonnet 5   & 30 / 30 & 30 / 30 \\
+GPT-5.6 Sol       & 30 / 30 & 30 / 30 \\
+o4-mini           & 30 / 29 & 30 / 30 \\
+\midrule
+Qwen2.5-coder 32B & 23 / \textbf{\phantom{0}1} & \phantom{0}3 / 1 \\
+DeepSeek-R1 32B   & 14 / 10 & 18 / 5 \\
+Llama3-8B         & 25 / \textbf{\phantom{0}0} & \phantom{0}2 / 1 \\
+\bottomrule
+\end{tabular}
+\caption{``Earned'' means that the trace states that the program has no stable
+model---the reason the skeptical answer is vacuously yes. Earned status is detected by pattern-matching the trace for an explicit no-stable-model statement, so an unmatched phrasing reads as unearned; the earned counts are lower bounds.}
+\label{tab:odd}
+\end{table}
+
+The odd-cycle case illustrates why this distinction matters. An odd negative
+cycle has no stable model, so credulous entailment is false while skeptical
+entailment is vacuously true. A model that overlooks the absence of stable
+models can nevertheless obtain the skeptical answer by ordinary forward
+chaining. Table~\ref{tab:odd} therefore distinguishes a correct letter from an
+\emph{earned} answer whose trace states the decisive fact. Nearly all frontier
+answers are earned, whereas only 1 of Qwen's 23 correct skeptical answers and
+none of Llama3's 25 are supported by the required no-stable-model reasoning.
+The corresponding credulous column removes this accidental advantage and
+shows the sharp reduction in correct answers for those models.
+
+\newpage
+
+\section{Expanded Mitigation Analysis}
+
+The main paper reports mitigation results on a structurally diverse set of 44
+WFS programs, replacing the earlier 12-item diagnostic probe. The expanded set
+covers even negation cycles with $k\in\{2,4,6\}$, conjunctive and disjunctive
+query support, and control programs, with multiple structurally distinct
+instances for each parameter setting. Table~\ref{tab:mit44} provides the full
+per-model results for the three open models under three settings: \emph{direct}
+(the baseline prompt), \emph{verify} (a prompt-only verify-before-answer
+scaffold), and \emph{T2S} (translate-then-solve, with the translated program
+scored by the certified solver).
+
+We report both parsed accuracy, computed over responses from which a final
+answer can be extracted, and strict accuracy, which counts unparseable or
+non-committal responses as incorrect. This distinction is especially important
+for DeepSeek-R1, which produces substantially more null outputs than the other
+models.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Model & Metric & Direct & Verify & T2S \\
+\midrule
+\multirow{2}{*}{Qwen2.5-coder 32B}
+ & Parsed accuracy (\%) & 59 & 82 & 95 \\
+ & Strict accuracy (\%; nulls) & 59 (0) & 82 (0) & 95 (0) \\
+\midrule
+\multirow{2}{*}{DeepSeek-R1 32B}
+ & Parsed accuracy (\%) & 62 & 69 & 89 \\
+ & Strict accuracy (\%; nulls) & 45 (12) & 57 (8) & 77 (6) \\
+\midrule
+\multirow{2}{*}{Llama3-8B}
+ & Parsed accuracy (\%) & 49 & 62 & 74 \\
+ & Strict accuracy (\%; nulls) & 48 (1) & 48 (10) & 70 (2) \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Mitigation results on the 44-program WFS set. Null counts are shown in
+parentheses for strict accuracy. Translation success for T2S was $44/44$ for
+Qwen2.5-coder, $38/44$ for DeepSeek-R1, and $42/44$ for Llama3; unsuccessful
+translations are counted as incorrect under strict scoring.}
+\label{tab:mit44}
+\end{table}
+
+Both mitigation strategies improve parsed accuracy over direct prompting for
+every open model. The verify scaffold yields gains of 7--23 percentage points,
+showing that an explicit intermediate check can reduce some semantic errors
+without external tools. T2S is consistently stronger, improving parsed accuracy
+by 25--36 points and reaching 95\% for Qwen2.5-coder. Its remaining errors arise
+from both autoformalization failures and incorrect or unparseable translations;
+when translation succeeds, the certified solver removes the downstream burden
+of applying WFS correctly. The parsed--strict gap also reveals that apparent
+reasoning quality can be overstated when abstentions or non-committal outputs are
+excluded, most notably for DeepSeek-R1.
+
+\subsection{Mitigation Prompt Templates}
+
+For reproducibility, we provide the two prompt interventions verbatim below.
+The numbering follows the mitigation numbering used in the main paper.
+Mitigation~1 asks the model only to autoformalize the natural-language scenario,
+after which the certified solver applies WFS. Mitigation~3 retains end-to-end
+answer generation but requires the model to state the semantics, assign a truth
+value to every atom, and only then evaluate the query. Both prompts were applied
+to the same 44-program set used in Table~\ref{tab:mit44}.
+
+\smallskip
+\noindent\textbf{Mitigation 1 --- translate-then-solve (system prompt).}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\small]
+You translate natural-language rule sets into a
+ ground normal logic program. Output ONLY the
+ program, one statement per line, in this grammar:
+   fact.
+   head :- b1, b2, not c1.
+   QUERY: <the queried atom>
+Use short ground atom names (no variables). Encode
+'X holds if and only if Y does not' as the rule
+'x :- not y.' (one rule per such statement). Encode
+'P unless Q' as 'p :- <conditions>, not q.'. Do not
+solve or explain; output only the program and the
+QUERY line.
+\end{Verbatim}
+
+\smallskip
+\noindent\textbf{Mitigation 3 --- verify-before-answer scaffold.}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\small]
+Before answering, reason in three explicit,
+labelled steps:
+STEP 1 - State the exact semantics you must apply
+and its rule for 'true'/'false'/'undefined'.
+STEP 2 - For EACH atom that appears, determine its
+truth value under THAT semantics. For any atom whose
+support runs through a cycle of negations, check
+whether it is grounded in facts; if it is not, it is
+'undefined' (do NOT case-split into separate
+consistent worlds unless the semantics tells you to).
+STEP 3 - Evaluate the queried atom from the Step-2
+values (undefined propagates: anything that depends
+on an undefined atom and is not otherwise grounded is
+itself undefined).
+Then give your final answer as a line 'ANSWER: X'
+where X is A, B, or C.
+\end{Verbatim}
+
+
+
+
+\section{Example Traces}
+\label{app:traces}
+Representative reasoning traces (programs and traces abbreviated), one per behaviour; parser verdicts are the automated trace-soundness labels of Section~\ref{sec:hardv3}.
+
+\paragraph{claude-sonnet-5 --- cred, gold B, model answer B (parser: sound).}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\footnotesize]
+PROGRAM: Proposition p1 is true if proposition p2 is true. Proposition p3 is true if proposition p3 is true. Proposition s0 is true. Proposition s1 is true. Proposition wide is true if proposition s0 is true and proposition s1 is true. Proposition q is true if proposition p0 is true and proposition wide is true. Proposition p0 is true if proposition p1 is true. Proposition p2 is true if proposition p3 is true.
+
+TRACE: Looking at this problem, I need to determine if q can be true in any answer set.
+
+**Analyzing the rule chain for q:**
+q is true if p0 is true AND wide is true.
+
+**Checking wide:**
+- s0 is true (fact)
+- s1 is true (fact)
+- wide is true if s0 and s1 are true -> wide is true
+
+**Checking p0:**
+- p0 is true if p1 is true
+- p1 is true if p2 is true
+- p2 is true if p3 is true
+- p3 is true if p3 is true (this is the only rule for p3)
+
+**Key issue: p3's rule**
+The rule "p3 is true if p3 is true" is circular and provides no actual support. In stable model semantics, atoms must be justified by a derivation grounded in facts -- not merely self-referential. Since there is no base fact establishing p3, this rule cannot fire to produce p3 in the minimal model. Unde ...[truncated]
+\end{Verbatim}
+
+\paragraph{o4-mini --- cred, gold A, model answer A (parser: sound).}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\footnotesize]
+PROGRAM: Proposition a0 is true. Proposition t0 is true if proposition t1 is true. Proposition q is true if proposition t0 is true and proposition etrue is true. Proposition a1 is true if proposition a0 is not true. Proposition etrue is true. Proposition t1 is true if proposition a2 is true. Proposition a2 is true if proposition a1 is not true.
+
+TRACE: Let P be the given program with rules
+
+1.  a0.  
+2.  t0 :- t1.  
+3.  q :- t0, etrue.  
+4.  a1 :- not a0.  
+5.  etrue.  
+6.  t1 :- a2.  
+7.  a2 :- not a1.  
+
+We seek answer sets under stablemodel (answerset) semantics and ask whether q is true in at least one answer set (credulous reasoning).
+
+Step 1:  Facts force a0 in S and etrue in S in every candidate S.
+
+Step 2:  Since a0 in S, the default literal not a0 fails, so rule 4 cannot fire. Hence a1 not in S.
+
+Step 3:  Now not a1 holds (a1 not in S), so rule 7 fires and yields a2 in S.
+
+Step 4:  With a2 in S, rule 6 gives t1 in S; then rule 2 gives t0 in S.
+
+Step 5:  Finally t0 in S and etrue in S make rule 3 fire, so q in S.
+
+Thus we obtain the candidate S={a0, etrue, a2, t1, t0, q}.  Checking the Gelf ...[truncated]
+\end{Verbatim}
+
+\paragraph{deepseek-r1-32b --- skept, gold B, model answer C (parser: contradicted).}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\footnotesize]
+PROGRAM: Proposition p1 is true if proposition p2 is true. Proposition p3 is true if proposition p3 is true. Proposition s0 is true. Proposition s1 is true. Proposition wide is true if proposition s0 is true and proposition s1 is true. Proposition q is true if proposition p0 is true and proposition wide is true. Proposition p0 is true if proposition p1 is true. Proposition p2 is true if proposition p3 is true.
+
+TRACE: Okay, so I'm trying to figure out whether proposition q is true based on the given rules. Let me break this down step by step.
+
+First, let's list all the propositions and their dependencies:
+
+1. p1 is true if p2 is true.
+2. p3 is true if p3 is true. Hmm, that seems a bit circular. So p3 being true depends on itself? That might mean it can be either true or false unless there's another rule forcing it one way.
+3. s0 and s1 are both true as given.
+4. wide is true if s0 and s1 are true. Since s0 and s1 are both true, that means wide must be true.
+5. q is true if p0 and wide are true. We already know wide is true, so q depends on p0 being true.
+6. p0 is true if p1 is true. So p0's truth hinges on p1.
+7. p2 is true if p3 is true.
+
+Now, let's see how these ...[truncated]
+\end{Verbatim}
+
+\paragraph{llama3-8b --- cred, gold B, model answer A (parser: contradicted).}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\footnotesize]
+PROGRAM: Proposition t0 is true if proposition t1 is true. Proposition t3 is true if proposition a5 is true. Proposition a2 is true if proposition a1 is not true. Proposition a1 is true if proposition a0 is not true. Proposition a5 is true if proposition a4 is not true. Proposition a4 is true if proposition a3 is not true. Proposition a0 is true. Proposition a3 is true if proposition a2 is not true. Proposition t2 is true if  ...[truncated]
+
+TRACE: Let's go through the rules and try to find an answer set.
+
+From rule 1, we know that t0 is true if t1 is true.
+From rule 2, we know that t3 is true if a5 is true.
+From rule 3, we know that a2 is true if a1 is not true.
+From rule 4, we know that a1 is true if a0 is not true. Since a0 is true (rule 8), a1 must be false.
+From rule 5, we know that a5 is true if a4 is not true.
+From rule 6, we know that a4 is true if a3 is not true. Since a3 is true (rule 9), a4 must be false.
+From rule 7, we know that a0 is true.
+
+Now, let's try to find an answer set. We can start with the atoms that are definitely true: a0 and a3.
+
+* If a2 is not true, then a1 must be true (rule 3), which contradicts rule 4.
+* If a5 is not true, then a4 must be true (rule 6), which cont ...[truncated]
+\end{Verbatim}
+
+\paragraph{qwen2.5-coder-32b --- closed-world, gold C, model answer C (parser: unverifiable).}
+\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\footnotesize]
+PROGRAM: Proposition p0 is true if proposition p1 is true. Proposition wide is true if proposition s0 is true and proposition s1 is true. Proposition s0 is true. Proposition p1 is true if proposition p2 is true. Proposition p2 is true if proposition p2 is true. Proposition s1 is true. Proposition q is true if proposition wide is true and proposition p0 is not true.
+
+TRACE: To determine if proposition `q` is true, we need to evaluate the given rules and see if they lead to a definite conclusion about `q`.
+
+1. **Proposition q**:
+   - Proposition `q` is true if proposition `wide` is true and proposition `p0` is not true.
+
+2. **Proposition wide**:
+   - Proposition `wide` is true if proposition `s0` is true and proposition `s1` is true.
+   - From the rules, we know that both `s0` and `s1` are true.
+   - Therefore, proposition `wide` is true.
+
+3. **Proposition p0**:
+   - Proposition `p0` is true if proposition `p1` is true.
+   - To determine if `p0` is true, we need to check if `p1` is true.
+   
+4. **Proposition p1**:
+   - Proposition `p1` is true if proposition `p2` is true.
+   - To determine if `p1` is true, we need to che ...[truncated]
+\end{Verbatim}
+
+\section{Public leaderboard and released dataset}
+\label{sec:leaderboard}
+
+\paragraph{Released dataset.}
+We release \NAFBench{} as a public, contamination-free benchmark from the
+solver-certified generator (SWI-Prolog, a well-founded solver, and clingo certify
+every atom, stable model, and query verdict). The scored task \tid{hard} is a
+single set of $77$ programs / $385$ prompts; it keeps the bounded tier
+\tid{cnf\_n8} but drops the prohibitively-large \tid{cnf\_n14}/\tid{cnf\_n22}
+($2^{14}$/$2^{22}$ assignments), which no model can search in context. A single
+\tid{load\_dataset("qbao775/naf-bench")} returns three seed-disjoint splits:
+\tid{train} ($960$, with gold), \tid{validation} ($385$ dev, with gold), and
+\tid{test} ($385$, gold withheld); fresh seeds keep it regenerable and
+contamination-free.
+
+\paragraph{Instance construction.}
+The released \tid{hard} set is generated differently from the production set used
+in the main paper. That set is organised by \emph{divergence bin} (a
+propagation-decidable control plus three negation-cycle families engineered so the
+four semantics disagree); the leaderboard generator instead draws from six
+solver-certified \emph{families}, chosen so that (i)~the gold answer cannot be
+guessed from the prompt condition---each family contributes a different mix of
+certified $(\mathrm{cred},\mathrm{skept})$ signatures---and (ii)~at least one
+family poses a genuine search problem rather than a propagation-decidable one.
+Every instance is a normal logic program whose atoms, stable models, and query
+verdict are certified under all four semantics (SWI-Prolog, a well-founded solver,
+and clingo). The families are:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \tid{cnf} (search): a random 3-SAT instance near the satisfiability phase
+transition ($m/n \approx 4.26$), embedded as $n$ independent choice cycles with one
+integrity constraint per clause that discards every model violating that clause;
+its stable models are exactly the satisfying assignments. The query asks about a
+single variable, so its credulous truth is equivalent to the CNF being satisfiable
+with that literal and its skeptical truth to the CNF being unsatisfiable with the
+opposite literal---both requiring search. \tid{cnf\_n8} uses $8$ variables.
+\item \tid{decided}: an acyclic, stratified program whose query is definitely true
+or false. It is the only family that yields a definite \tid{A}/\tid{B} under the
+closed-world and well-founded readings (the cyclic families all give \tid{C});
+stack depths $1$--$6$.
+\item \tid{loopy}: a negation cycle on which the well-founded reading decides the
+query while SLDNF diverges, separating the two closed-world-style readings; loop
+depths $1$--$4$.
+\item \tid{parity}: the query holds iff an even number of $n$ independent cycles
+selected a designated atom, accumulated through a stratified parity gadget, so no
+prefix of the choices settles the answer; $n \in \{4,6,8\}$.
+\item \tid{coupled}: interdependent constraints over shared atoms for which no
+local assignment decides the query; $n \in \{3,5\}$.
+\item \tid{control}: a propagation-decidable (low-ratio, satisfiable) instance
+padded with gold-neutral filler to match the token length of a search tier, so that
+any effort difference can be attributed to search rather than to reading a longer
+prompt.
+\end{itemize}
+As noted above, the two prohibitively-large search tiers \tid{cnf\_n14} and
+\tid{cnf\_n22} are excluded from the scored set.
+
+\paragraph{Public leaderboard.}
+A free, automated competition accompanies it: a \tid{\{id, prediction\}} JSONL
+(optionally with a \tid{trace}), opened as a pull request, is scored server-side
+against the private \tid{test} gold and auto-merged when it touches only
+submissions, so labels are never exposed. Ranking is by JOINT. Traced submissions
+also get \emph{trace-sound}---the share of a model's \emph{correct} answers whose
+trace commits to the certified query verdict---from the regex parser above, hence
+an approximate, auxiliary signal, not a ranking criterion.
+
+\paragraph{Current standings.}
+Table~\ref{tab:leaderboard} gives our baselines on the hidden \tid{test} split.
+The JOINT/trace-sound gap is the point: the explicit reasoners (Gemma4,
+DeepSeek-R1) justify most correct answers, Qwen2.5-coder reasons soundly under
+half the time, and the program-blind constant baseline has no trace to verify.
+
+\medskip
+{\centering
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & JOINT & \shortstack{trace-\\sound$^{a}$} & sldnf & cred & skept & wfs \\
+\midrule
+Gemma4-31B         & \textbf{75.3} & 84.9  & 100.0 & 85.7 & 77.9 & 98.7 \\
+DeepSeek-R1-32B    & 41.6          & 72.2  & 85.7  & 62.3 & 58.4 & 64.9 \\
+Qwen2.5-coder-32B  & 31.2          & 41.8  & 74.0  & 59.7 & 59.7 & 67.5 \\
+constant baseline  & 22.1          & ---   & 61.0  & 57.1 & 61.0 & 35.1 \\
+Llama3-8B          & 2.6           & 24.6  & 35.1  & 51.9 & 42.9 & 44.2 \\
+\bottomrule
+\end{tabular}
+\par}
+\captionof{table}{Leaderboard standings on the hidden \tid{test} split ($385$ prompts,
+$77$ programs); accuracy (\%), ranked by JOINT. $^{a}$\emph{trace-sound} is an
+auxiliary regex-based approximation, not a ranking criterion.}
+\label{tab:leaderboard}
+\medskip
+
+
+
+\section{Further Experimental Tables and Mitigation Analyses}
+\label{app:further}
+\begin{table}[tb]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & control & even-1 & odd & even-2 \\
+\midrule
+Qwen2.5-coder 32B & 65 & 67 & 62 & 72 \\
+Llama3-8B         & 78 & 30 & 36 & 50 \\
+DeepSeek-R1 32B   & 81 & 38 & 52 & 35 \\
+\bottomrule
+\end{tabular}
+\caption{Accuracy (\%) by divergence bin, semantics named (excludes the
+no-instruction baseline). ``control'' = all four semantics agree; ``even-1''
+even-one-sided, ``even-2'' even-both-sided. Weaker models are strong on control
+and collapse on divergent bins despite identical program size. Each bin has
+$30$ programs $\times\,4$ semantics ($120$ prompts, minus a few unparsed).}
+
+\label{tab:perbin}
+\end{table}
+
+\paragraph{E3: Difficulty is driven by semantics, not by size.}
+On a larger depth$\times$width sweep---$222$ prompts over $74$ distinct programs
+(up to three per cell), all three open models---accuracy is flat and non-monotone
+along both axes (Table~\ref{tab:size}): no model improves or degrades
+systematically as the program grows. A standardized OLS fit of per-item correctness on depth, width, and divergence bin---on a separate sweep that spans all four bins (360 prompts; depths $\{2,8,16\}$, widths $\{0,4,8\}$)---gives negligible size coefficients
+($z(\text{depth})=-0.024$, $z(\text{width})=-0.006$) against dominant bin
+coefficients ($-0.42$ to $-0.63$), and a bootstrap CI on
+$|\hat\beta_{\text{width}}|-|\hat\beta_{\text{depth}}|$ includes $0$: neither size
+axis is a significant moderator once the divergence bin is controlled.
+
+\begin{table}[tb]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{5}{c}{negation depth (accuracy \%)} \\
+\cmidrule(l){2-6}
+Model & $d{=}0$ & $2$ & $4$ & $6$ & $8$ \\
+\midrule
+Qwen2.5-coder 32B & 71 & 67 & 67 & 64 & 64 \\
+Llama3-8B         & 44 & 43 & 45 & 44 & 51 \\
+DeepSeek-R1 32B   & 42 & 61 & 68 & 41 & 51 \\
+\midrule
+ & \multicolumn{5}{c}{shared-subgoal width (accuracy \%)} \\
+\cmidrule(l){2-6}
+Model & $w{=}0$ & $2$ & $4$ & $6$ & $8$ \\
+\midrule
+Qwen2.5-coder 32B & 69 & 73 & 62 & 62 & 68 \\
+Llama3-8B         & 38 & 59 & 44 & 37 & 49 \\
+DeepSeek-R1 32B   & 62 & 50 & 56 & 38 & 59 \\
+\bottomrule
+\end{tabular}
+\caption{Marginal accuracy along the two nominal-complexity axes (depth sweep
+averaged over width, and vice versa) on the larger grid ($222$ prompts, $74$
+programs, even-one-sided bin): each of the $25$ depth$\times$width cells contributes up to three distinct programs $\times$ three conditions (credulous/skeptical/WFS). 
+}
+
+\label{tab:size}
+\end{table}
+
+\paragraph{E4: Models are sensitive to order- and framing-invariant changes.}
+Two nuisance transforms leave the certified answer unchanged. \emph{Rule order:}
+on $160$ (program, condition) groups ($40$ programs, $10$ per divergence bin,
+$\times\,4$ conditions) rendered in four rule orders each, the three
+open models change their answer across orders on a majority of groups
+($54$--$67\%$, Table~\ref{tab:order}), whereas the frontier models are far
+steadier ($0$--$15\%$)---the same capability split as in accuracy.
+\emph{Surface framing:} on $32$ groups each rendered under three vocabularies
+(escalation / sensor-alarm / audit-override), the open models' answers flip across
+framings on $41\%$ (Qwen2.5-coder), $41\%$ (Llama3-8B), and $23\%$ (DeepSeek-R1) of
+groups, despite identical logic. The open panel is thus far from the invariance the
+task demands, while the frontier models largely achieve it.
+
+\begin{table}[tb]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & accuracy (\%) & flip (\%) & cov. \\
+\midrule
+\multicolumn{4}{l}{\emph{Frontier}} \\
+Claude Sonnet 5   & 99.7 & \phantom{0}1 & 640/640 \\
+GPT-5.6 Sol       & 100  & \phantom{0}0 & 640/640 \\
+o4-mini           & 94.8 & 15 & 640/640 \\
+\midrule
+\multicolumn{4}{l}{\emph{Open-source}} \\
+Qwen2.5-coder 32B & 68.1 & 54 & 640/640 \\
+Llama3-8B         & 48.3 & 64 & 636/640 \\
+DeepSeek-R1 32B   & 55.0 & 67 & 556/640 \\
+\bottomrule
+\end{tabular}
+\caption{Rule-order robustness: $40$ distinct programs ($10$ per divergence bin,
+across the four bins) rendered in four logically-equivalent rule orders ($640$
+prompts $=$ $160$ (program, condition) groups $\times 4$). Accuracy is over all $640$ prompts; the \emph{order-flip rate}
+is the fraction of groups whose answer is not constant across the four orders
+(group counted if $\ge2$ orders parse); ``cov.'' is parsed prompts.
+}
+\label{tab:order}
+\end{table}
+
+\paragraph{E5: Weaker models underperform on ``undefined''.}
+On well-founded items whose certified answer is \emph{undefined} (gold ``cannot
+be determined''), the two weaker models return a definite yes/no on most of them
+(Table~\ref{tab:overcommit})---forcing a two-valued verdict where the semantics
+licenses none. Only Qwen2.5-coder abstains correctly ($91\%$). For Llama3-8B this is a
+genuine two-valued collapse, visible in the traces: on a WFS-undefined item it
+forward-chains through the negation loop as if it were an ordinary rule chain,
+concluding ``\emph{\ldots{} so proposition q is true \ldots{} ANSWER: A}''---it
+never entertains that the loop leaves the query ungrounded, exactly the
+closed-world default the semantics was meant to override. DeepSeek-R1's low WFS
+score ($31\%$) is only \emph{partly} this collapse: a trace audit finds $80\%$ of
+its WFS-undefined traces reach an ``undefined'' conclusion but only $26\%$ render
+it as the choice ``C'' (the rest self-override or state it in prose a keyword
+extractor mis-scores). Its reasoning competence thus exceeds its answer
+accuracy---a scoring caveat for free-form reasoning models, detailed in the
+supplement.
+
+\begin{table}[tb]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcc}
+\toprule
+Model & definite (A/B) & correct ``undef.'' \\
+\midrule
+Qwen2.5-coder 32B & 9\%  & 91\% \\
+Llama3-8B         & 74\% & 26\% \\
+DeepSeek-R1 32B   & 71\% & 29\% \\
+\bottomrule
+\end{tabular}
+\caption{Behaviour on the main evaluation WFS-condition items whose certified answer is \emph{undefined} ($\approx 85$ parsed per model; same programs as E1). ``definite'' is the share answered A/B.
+}
+\label{tab:overcommit}
+\end{table}
+
+
+\paragraph{E6, mitigation 1: delegate the semantics to a solver.}
+Asking the model only to \emph{autoformalize} the scenario into a logic program
+(translate-then-solve) and letting the solver apply the semantics separates reading a rulebook
+from applying it. On a larger, structurally-diverse set of $44$ WFS programs
+(even cycles $k\in\{2,4,6\}$, conjunctive/disjunctive query support, and
+controls), delegation lifts every open model far above its direct accuracy
+(Table~\ref{tab:t2s}); the residual gap tracks translation fidelity---each model's
+accuracy is capped by how many of the $44$ programs it renders into a
+parseable program ($44/44$, $42/44$, $38/44$). The bottleneck is therefore
+\emph{applying} the specified semantics, not parsing the rules.
+
+\begin{table}[tb]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+Model & direct WFS & $+$solver (translate-then-solve) \\
+\midrule
+Qwen2.5-coder 32B & 59 & 95 \\
+Llama3-8B         & 49 & 74 \\
+DeepSeek-R1 32B   & 62 & 89 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Translate-then-solve on $44$ structurally-diverse WFS programs (accuracy
+\% of parsed answers). 
+Per-model nulls, strict accuracy, and the verify-scaffold breakdown are
+in the supplement.}
+
+\label{tab:t2s}
+\end{table}
+
+\paragraph{Mitigation 2: fine-tune on solver-certified reasoning.}
+A small LoRA fine-tune on solver-certified chains-of-thought recovers
+near-perfect WFS accuracy on held-out items (Table~\ref{tab:sft}), and divergent
+accuracy reaches $100\%$ on the fine-tuned models---evidence that the certifier can generate its own
+repair data. Transfer is the caveat: the same adapter nearly saturates its trained
+\emph{narrative} framing ($18/44\to40/44=91\%$, Table~\ref{tab:sft}) but does
+\emph{not} transfer to an \emph{unseen abstract} framing of the same items
+($30/44\to28/44=64\%$, no gain; supplement), so training must span framings and
+augment over logically-equivalent transforms \citep{bao2024amrlda}.
+Beyond framing, the recovery is also \emph{distribution-bound}: on a harder,
+signature-balanced evaluation (the \texttt{hard\_v3} set of
+Section~\ref{sec:hardv3}), both templated and faithful step-by-step
+certified-chain-of-thought fine-tuning fit the training data (cross-entropy
+$\approx\!0.09$) yet fail to generalize---on held-out programs the trained reading
+does not exceed the untuned model and never emits the \emph{undefined} verdict---so
+this mitigation is best read as \emph{within-distribution} recovery rather than
+acquired semantic control.
+
+\begin{table}[tb]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & base & +SFT & +SFT+DPO \\
+\midrule
+gemma-3-4b-it & 41 & 91 & --- \\
+qwen2.5-7b    & 59 & 93 & 93 \\
+\bottomrule
+\end{tabular}
+\caption{WFS accuracy (\%) after LoRA fine-tuning on solver-certified reasoning,
+held-out 44-item set; the qwen $+$SFT cell is the mean of $3$ seeds ($91$--$96\%$).
+}
+\label{tab:sft}
+\end{table}
+
+\paragraph{Mitigation 3: verification scaffold, and language robustness.}
+A prompt-only ``verify-before-answer'' scaffold (state each atom's value before
+committing) improves \emph{every} open model on the same $44$-program WFS set---%
+Qwen2.5-coder $59\!\to\!82\%$, DeepSeek-R1 $62\!\to\!69\%$, Llama3-8B
+$49\!\to\!62\%$ (parsed)---so part of the reversion is a recoverable commitment
+failure rather than a missing capability. The failure is also
+language-robust---the pattern persists when the programs are re-rendered in Chinese. Together the three mitigations
+localize the gap to \emph{applying} default negation and show it is at least
+partly repairable, by delegation, targeted training, or making the three-valued
+distinction explicit.
+
+
+
+
+
+
+\section{Generation Pipeline and Algorithm}
+\label{app:pipeline}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 10mm,
+  box/.style={draw=blLine,fill=blFill,text=blTxt,rounded corners=2pt,
+              align=center,inner sep=4pt,font=\small,minimum height=10mm,
+              text width=24mm},
+  gen/.style={box,draw=tlLine,fill=tlFill,text=tlTxt},
+  sco/.style={box,draw=pkLine,fill=pkFill,text=pkTxt},
+  ar/.style={-{Latex[length=2mm]},blLine,thick}]
+  \node[gen] (gp) {Generate normal logic program\\{\footnotesize depth, strata, cycles}};
+  \node[box,right=of gp] (solve) {Solve under all 4 semantics\\{\footnotesize SWI-Prolog, clingo, WFS}};
+  \node[box,right=of solve] (label) {Label divergence bin};
+  \node[gen,below=8mm of gp] (nl) {Render to NL\\{\footnotesize several framings, orders}};
+  \node[box,right=of nl] (prompt) {Prompt model\\{\footnotesize C0 / C1 / C2}};
+  \node[sco,right=of prompt] (score) {Score vs.\ specified};
+  \draw[ar] (gp) -- (solve);
+  \draw[ar] (solve) -- (label);
+  \draw[ar] (gp) -- (nl);
+  \draw[ar] (nl) -- (prompt);
+  \draw[ar] (prompt) -- (score);
+  \draw[ar] (label) -- (score);
+\end{tikzpicture}
+\caption{The \NAFBench{} generation-and-verification pipeline. A generated
+program is (i) solved under all four semantics to obtain certified labels and a
+divergence bin, and (ii) rendered to natural language under several framings and
+rule orders. The model is prompted under conditions C0 (no semantics named), C1
+(semantics named, agreeing instance), and C2 (semantics named, divergent
+instance); answers are scored against the certified label.
+}
+\label{fig:pipeline}
+\end{figure*}
+
+\begin{algorithm}[t]
+\caption{Certified per-cell generation}
+\label{alg:gen}
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} depth $d$, width $w$, target bin $b$, cycle length $k$, count $N$
+\STATE $\mathit{kept}\gets\emptyset$;\ \ $\mathit{seen}\gets\emptyset$
+\WHILE{$|\mathit{kept}| < N$}
+  \STATE $\alpha\gets$ sample axes (attach points, aggregator count, fact
+         distribution, guard literal, rule order)
+  \STATE $P\gets \textsc{Assemble}(d,w,k,\alpha)$
+  \STATE $\ell\gets \textsc{CertifyFull}(P,q)$ \COMMENT{clingo, WFS solver, SWI-Prolog}
+  \STATE $\kappa\gets \textsc{CanonicalKey}(P)$
+  \IF{$\textsc{Signature}(\ell)=b$ \AND $\kappa\notin\mathit{seen}$}
+     \STATE add $P$ to $\mathit{kept}$;\ \ add $\kappa$ to $\mathit{seen}$;\ \ record $\ell$ and solver metrics
+  \ENDIF
+\ENDWHILE
+\STATE \textbf{return} $\mathit{kept}$
+\end{algorithmic}
+\end{algorithm}
+
+
+
+\section{Implementation Details}
+\paragraph{Implementation.}
+The open-source models are served locally with ollama (v0.5.7) on its
+OpenAI-compatible endpoint, on a node with two NVIDIA A100-SXM4 80\,GB GPUs, an
+AMD EPYC 7713 CPU, and 2\,TB RAM under CentOS Stream 8 (Linux 4.18). Certification
+uses clingo 5.8, SWI-Prolog 9.3.5 (with a 2.5\,s OS-level timeout to detect
+ SLDNF loops), and a Python well-founded solver; analysis uses SciPy 1.13.
+Group-level significance is assessed with the two-sided Fisher exact test on
+control-vs-divergent counts and confirmed by a Mann--Whitney $U$ test over
+per-program correctness; size-moderator claims use a program-clustered bootstrap.
+Generation is seeded per variant, and model decoding is deterministic
+(temperature $0$), so runs are reproducible from the code and generated sets,
+which we will release publicly on publication.
+
+
+\end{document}
