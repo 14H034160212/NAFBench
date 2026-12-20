@@ -1071,7 +1071,10 @@ single set of $77$ programs / $385$ prompts; it keeps the bounded tier
 \tid{load\_dataset("anonymous/naf-bench")} returns three seed-disjoint splits:
 \tid{train} ($960$, with gold), \tid{validation} ($385$ dev, with gold), and
 \tid{test} ($385$, gold withheld); fresh seeds keep it regenerable and
-contamination-free.
+contamination-free. The dataset is released under CC BY 4.0 and the generation and
+evaluation code under the MIT License; the solvers and models we build on
+(clingo, SWI-Prolog, and the evaluated LLMs) are used in accordance with their
+respective licenses.
 
 \paragraph{Instance construction.}
 The released \tid{hard} set is generated differently from the production set used
