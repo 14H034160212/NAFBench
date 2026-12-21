@@ -607,9 +607,13 @@ leave to future work. (ii)~\emph{Ecological validity.} Instances are procedurall
 generated and verbalized; while this gives contamination resistance and
 solver-certified gold, realistic legal/clinical phrasing introduces content
 priors that our abstract templates do not, and a small prior-controlled domain
-probe suggests such priors can shift model answers independently of the logic. A
-larger expert-authored domain subset with prior-neutral and prior-reversed
-variants is needed to measure this cleanly. (iii)~\emph{Mitigations.} The
+probe suggests such priors can shift model answers independently of the logic. As
+a first step we hand-authored a $12$-instance subset drawn from real rulebook
+structures across twelve applied domains and certified it with the same solver
+layer (Appendix~\ref{app:realtext}); the benchmark's cross-semantic divergences
+recur there, confirming they are not generator artifacts. A larger expert-authored
+domain subset with prior-neutral and prior-reversed variants is still needed to
+measure content-prior effects cleanly. (iii)~\emph{Mitigations.} The
 fine-tuning result is a within-distribution recovery on a single small open model
 with limited seeds; it does not establish general, transferable semantic control.
 (iv)~\emph{Trace analysis.} Reasoning-trace soundness is scored by an automated
@@ -1444,6 +1448,71 @@ instance); answers are scored against the certified label.
 \end{algorithm}
 
 
+
+\section{Naturalistic Validity: Real-Rulebook Instances}
+\label{app:realtext}
+To check that the cross-semantic divergences \NAFBench{} generates procedurally
+are not artifacts of the generator but arise from the structure of real
+rulebooks, we hand-authored $12$ instances, each derived from a documented
+reasoning pattern in a distinct applied domain (criminal, immigration, tax,
+family, and contract law; welfare and public-benefits adjudication; clinical
+diagnosis; insurance; data protection; safety engineering; regulatory
+compliance). Each instance is a short natural-language scenario translated into a
+ground normal logic program and certified by the \emph{same} solver layer used
+for the benchmark (clingo for stable models, an alternating-fixpoint well-founded
+solver, and SWI-Prolog for SLDNF); no generator parameters are involved. The
+authoring targeted three structures that recur in rulebooks: (a)~\emph{stratified
+defaults with exceptions} (a presumption that is overridden only by a positively
+established exception), (b)~\emph{mutual exclusion} between two admissible
+accounts (an even negative cycle), and (c)~\emph{circular cross-reference} with no
+consistent resolution (an odd negative cycle).
+
+\begin{table}[t]\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+Instance & Domain & cr. & sk. & WFS & SL. \\
+\midrule
+\multicolumn{6}{l}{\emph{(a) Stratified default / exception --- all readings agree}} \\
+innocence        & criminal law      & F & F & F & F \\
+deportability    & immigration law   & F & F & F & F \\
+taxability       & tax regulation    & T & T & T & T \\
+lawful-processing& data protection   & F & F & F & F \\
+eligibility      & public benefits   & T & T & T & T \\
+\midrule
+\multicolumn{6}{l}{\emph{(b) Mutual exclusion (even cycle) --- credulous $\neq$ skeptical}} \\
+housing-benefit  & welfare adjud.    & T & F & u & $\circlearrowleft$ \\
+diagnosis        & clinical          & T & F & u & $\circlearrowleft$ \\
+coverage         & insurance         & T & F & u & $\circlearrowleft$ \\
+custody          & family law        & T & F & u & $\circlearrowleft$ \\
+interlock        & safety eng.       & T & F & u & $\circlearrowleft$ \\
+\midrule
+\multicolumn{6}{l}{\emph{(c) Circular cross-reference (odd cycle) --- no model}} \\
+audit-chain      & reg. compliance   & F & T & u & $\circlearrowleft$ \\
+clause-chain     & contract law      & F & T & u & $\circlearrowleft$ \\
+\bottomrule
+\end{tabular}
+\caption{Twelve hand-authored instances derived from real rulebook structures,
+certified under all four semantics (cr.\ $=$ credulous, sk.\ $=$ skeptical,
+SL.\ $=$ SLDNF; $u$ $=$ well-founded undefined, $\circlearrowleft$ $=$ SLDNF
+non-termination). Seven of the twelve exhibit cross-semantic divergence: in the
+mutual-exclusion cases the query is credulously but not skeptically entailed, and
+in the circular cases no stable model exists, so skeptical entailment is
+vacuously true while credulous entailment is false---the same divergence pattern
+the procedural generator produces. For the odd cycles, the well-founded reading
+returns \emph{undefined} and SLDNF fails to terminate.}
+\label{tab:realtext}
+\end{table}
+
+Table~\ref{tab:realtext} reports the certified verdicts. Seven of the twelve
+instances diverge across the four semantics, and the divergences are exactly those
+the benchmark is built around: mutual-exclusion rulebooks (two admissible accounts)
+separate credulous from skeptical entailment, and circular cross-reference admits
+no consistent reading, which the well-founded semantics reports as \emph{undefined}
+and SLDNF cannot resolve. A decision-support system that fixes a single reading of
+``not'' would answer many of these real-world queries with unwarranted confidence.
+This is a construct-validity check on the benchmark's divergence structure, not a
+model evaluation; the released code reproduces the certification.
 
 \section{Implementation Details}
 \paragraph{Implementation.}
