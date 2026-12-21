@@ -1515,20 +1515,24 @@ The released code reproduces the certification.
 
 \paragraph{A model probe on the naturalistic subset.}
 To check whether the shift to real phrasing changes the behavioural picture, we
-ran four locally served open models on the subset under the same four specified
+ran four locally served open models and two hosted frontier models (GPT-5.4 and
+its smaller GPT-5.4-mini variant) on the subset under the same four specified
 readings and the identical A/B/C protocol used throughout (temperature $0$,
 single pass, answers parsed by the same extractor; Table~\ref{tab:realtext_models}).
 The pattern from the synthetic benchmark survives the shift to real rulebook
-language: every model answers the agreeing \emph{control} cases far more often than
-the divergent ones, JOINT accuracy (all four readings of a program correct)
-collapses from the control bin to the mutual-exclusion and circular bins, and the
-skeptical reading is again the weakest of the four. The explicit-reasoning model
-(DeepSeek-R1) degrades most gracefully---still control $>$ mutex $>$ circular, but
-far higher overall---echoing the main-text finding that reasoners apply the named
-reading more reliably. This is a small probe
-($12$ programs, open panel only); the frontier panel is omitted because hosted-API
-access was unavailable at evaluation time, and the subset and protocol are released
-so it can be added.
+language: across the open panel every model answers the agreeing \emph{control}
+cases far more often than the divergent ones, JOINT accuracy (all four readings of a
+program correct) collapses from the control bin to the mutual-exclusion and circular
+bins, and the skeptical reading is again the weakest of the four. Competence tracks
+model strength rather than merely whether a model reasons explicitly: among the open
+models the explicit-reasoning DeepSeek-R1 degrades most gracefully, and at the
+frontier GPT-5.4 tops the panel ($91.7\%$ JOINT)---the only model to solve the
+odd-cycle \emph{circular} bin outright. Scale alone does not buy the divergent bins,
+however: GPT-5.4-mini matches DeepSeek-R1's JOINT yet still collapses to $0\%$ on the
+circular bin, exactly as the small open models do. This remains a small probe
+($12$ programs); the frontier numbers were obtained via hosted API (temperature $0$,
+completion tokens logged), and the subset and protocol are released so further panels
+can be added.
 
 \begin{table}[t]\centering\footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -1538,18 +1542,24 @@ so it can be added.
 \cmidrule(lr){3-5}
 Model & JOINT & control & mutex & circ. & (per-read) \\
 \midrule
+\multicolumn{6}{l}{\emph{Open (served locally)}}\\
 Llama3 8B          & 33.3 & 80 & \phantom{0}0 & \phantom{0}0 & 50 \\
 Qwen2.5-coder 7B   & 41.7 & 60 & 20 & 50 & 58 \\
 Qwen2.5-coder 32B  & 33.3 & 60 & 20 & \phantom{0}0 & 58 \\
 DeepSeek-R1 32B    & 66.7 & 80 & 60 & 50 & 67 \\
+\midrule
+\multicolumn{6}{l}{\emph{Frontier (hosted API)}}\\
+GPT-5.4-mini       & 66.7 & 100 & 60 & \phantom{0}0 & 83 \\
+GPT-5.4            & \textbf{91.7} & 100 & 80 & 100 & 92 \\
 \bottomrule
 \end{tabular}
-\caption{Open-model probe on the $12$-instance naturalistic subset (\% correct;
-JOINT $=$ all four specified readings of a program correct). Accuracy is high on
+\caption{Model probe on the $12$-instance naturalistic subset (\% correct;
+JOINT $=$ all four specified readings of a program correct); open panel served
+locally, frontier panel via hosted API. Accuracy is high on
 the agreeing \emph{control} bin and collapses on the divergent \emph{mutual-exclusion}
 and \emph{circular} bins; the skeptical reading (last column, per-prompt) is the
-weakest, mirroring the synthetic results. Served locally at temperature $0$,
-single pass; completion-token usage logged.}
+weakest, mirroring the synthetic results. Only frontier GPT-5.4 solves the circular
+bin. Temperature $0$, single pass; completion-token usage logged.}
 \label{tab:realtext_models}
 \end{table}
 
