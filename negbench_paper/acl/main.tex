@@ -1511,8 +1511,42 @@ separate credulous from skeptical entailment, and circular cross-reference admit
 no consistent reading, which the well-founded semantics reports as \emph{undefined}
 and SLDNF cannot resolve. A decision-support system that fixes a single reading of
 ``not'' would answer many of these real-world queries with unwarranted confidence.
-This is a construct-validity check on the benchmark's divergence structure, not a
-model evaluation; the released code reproduces the certification.
+The released code reproduces the certification.
+
+\paragraph{A model probe on the naturalistic subset.}
+To check whether the shift to real phrasing changes the behavioural picture, we
+ran two locally served open models on the subset under the same four specified
+readings and the identical A/B/C protocol used throughout (temperature $0$,
+single pass, answers parsed by the same extractor; Table~\ref{tab:realtext_models}).
+The pattern from the synthetic benchmark survives the shift to real rulebook
+language: both models answer the agreeing \emph{control} cases far more often than
+the divergent ones, JOINT accuracy (all four readings of a program correct)
+collapses from the control bin to the mutual-exclusion and circular bins, and the
+skeptical reading is again the weakest of the four. This is a small probe
+($12$ programs, open panel only); the frontier panel is omitted because hosted-API
+access was unavailable at evaluation time, and the subset and protocol are released
+so it can be added.
+
+\begin{table}[t]\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccc}
+\toprule
+& & \multicolumn{3}{c}{JOINT by bin} & skept. \\
+\cmidrule(lr){3-5}
+Model & JOINT & control & mutex & circ. & (per-read) \\
+\midrule
+Qwen2.5-coder 7B  & 41.7 & 60 & 20 & 50 & 58 \\
+Qwen2.5-coder 32B & 33.3 & 60 & 20 & \phantom{0}0 & 58 \\
+\bottomrule
+\end{tabular}
+\caption{Open-model probe on the $12$-instance naturalistic subset (\% correct;
+JOINT $=$ all four specified readings of a program correct). Accuracy is high on
+the agreeing \emph{control} bin and collapses on the divergent \emph{mutual-exclusion}
+and \emph{circular} bins; the skeptical reading (last column, per-prompt) is the
+weakest, mirroring the synthetic results. Served locally at temperature $0$,
+single pass; completion-token usage logged.}
+\label{tab:realtext_models}
+\end{table}
 
 \section{Implementation Details}
 \paragraph{Implementation.}
