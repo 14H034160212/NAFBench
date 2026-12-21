@@ -1515,7 +1515,7 @@ The released code reproduces the certification.
 
 \paragraph{A model probe on the naturalistic subset.}
 To check whether the shift to real phrasing changes the behavioural picture, we
-ran two locally served open models on the subset under the same four specified
+ran three locally served open models on the subset under the same four specified
 readings and the identical A/B/C protocol used throughout (temperature $0$,
 single pass, answers parsed by the same extractor; Table~\ref{tab:realtext_models}).
 The pattern from the synthetic benchmark survives the shift to real rulebook
@@ -1535,6 +1535,7 @@ so it can be added.
 \cmidrule(lr){3-5}
 Model & JOINT & control & mutex & circ. & (per-read) \\
 \midrule
+Llama3 8B         & 33.3 & 80 & \phantom{0}0 & \phantom{0}0 & 50 \\
 Qwen2.5-coder 7B  & 41.7 & 60 & 20 & 50 & 58 \\
 Qwen2.5-coder 32B & 33.3 & 60 & 20 & \phantom{0}0 & 58 \\
 \bottomrule
