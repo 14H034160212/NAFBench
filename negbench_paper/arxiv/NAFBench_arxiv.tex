@@ -467,27 +467,6 @@ the two weaker models (Fisher exact $p<10^{-12}$ for both Llama3-8B and
 DeepSeek-R1) but not for Qwen2.5-coder ($p=0.74$), the one model that does not
 collapse.
 
-\begin{table}[tb]
-\centering
-\small
-\begin{tabular}{lcccc}
-\toprule
-Model & control & even-1 & odd & even-2 \\
-\midrule
-Qwen2.5-coder 32B & 65 & 67 & 62 & 72 \\
-Llama3-8B & 78 & 30 & 37 & 51 \\
-DeepSeek-R1 32B   & 81 & 38 & 52 & 35 \\
-\bottomrule
-\end{tabular}
-\caption{Accuracy (\%) by divergence bin, semantics named (excludes the
-no-instruction baseline). ``control'' = all four semantic viewpoints agree; ``even-1''
-even-one-sided, ``even-2'' even-both-sided. Weaker models are strong on control
-and collapse on divergent bins despite identical program size. Each bin has
-$30$ programs $\times\,4$ semantics ($120$ prompts, minus a few unparsed).}
-
-\label{tab:perbin}
-\end{table}
-
 \paragraph{E3: Difficulty is driven by semantics, not by size.}
 On a larger depth$\times$width sweep -- $222$ prompts over $74$ distinct programs
 (up to three per cell), all three open models -- accuracy is flat and non-monotone
@@ -497,37 +476,6 @@ systematically as the program grows. A standardized OLS fit of per-item correctn
 coefficients ($-0.42$ to $-0.63$), and a bootstrap CI on
 $|\hat\beta_{\text{width}}|-|\hat\beta_{\text{depth}}|$ includes $0$: neither size
 axis is a significant moderator once the divergence bin is controlled.
-
-\begin{table}[tb]
-\centering
-\small
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{lccccc}
-\toprule
- & \multicolumn{5}{c}{negation depth (accuracy \%)} \\
-\cmidrule(l){2-6}
-Model & $d{=}0$ & $2$ & $4$ & $6$ & $8$ \\
-\midrule
-Qwen2.5-coder 32B & 71 & 67 & 67 & 64 & 64 \\
-Llama3-8B         & 44 & 43 & 45 & 44 & 51 \\
-DeepSeek-R1 32B   & 42 & 61 & 68 & 41 & 51 \\
-\midrule
- & \multicolumn{5}{c}{shared-subgoal width (accuracy \%)} \\
-\cmidrule(l){2-6}
-Model & $w{=}0$ & $2$ & $4$ & $6$ & $8$ \\
-\midrule
-Qwen2.5-coder 32B & 69 & 73 & 62 & 62 & 68 \\
-Llama3-8B         & 38 & 59 & 44 & 37 & 49 \\
-DeepSeek-R1 32B   & 62 & 50 & 56 & 38 & 59 \\
-\bottomrule
-\end{tabular}
-\caption{Marginal accuracy along the two nominal-complexity axes (depth sweep
-averaged over width, and vice versa) on the larger grid ($222$ prompts, $74$
-programs, even-one-sided bin): each of the $25$ depth$\times$width cells contributes up to three distinct programs $\times$ three conditions (credulous/skeptical/WFS). 
-}
-
-\label{tab:size}
-\end{table}
 
 \paragraph{E4: Models are sensitive to order- and framing-invariant changes.}
 Two nuisance transforms leave the certified answer unchanged. \emph{Rule order:}
@@ -540,33 +488,6 @@ steadier ($0$--$15\%$) -- the same capability split as in accuracy.
 framings on $41\%$ (Qwen2.5-coder), $41\%$ (Llama3-8B), and $23\%$ (DeepSeek-R1) of
 groups, despite identical logic. The open panel is thus far from the invariance the
 task demands, while the frontier models largely achieve it.
-
-\begin{table}[tb]
-\centering
-\small
-\begin{tabular}{lccc}
-\toprule
-Model & accuracy (\%) & flip (\%) & cov. \\
-\midrule
-\multicolumn{4}{l}{\emph{Frontier}} \\
-Claude Sonnet 5   & 99.7 & \phantom{0}1 & 640/640 \\
-GPT-5.6 Sol       & 100  & \phantom{0}0 & 640/640 \\
-o4-mini           & 94.8 & 15 & 640/640 \\
-\midrule
-\multicolumn{4}{l}{\emph{Open-source}} \\
-Qwen2.5-coder 32B & 68.1 & 54 & 640/640 \\
-Llama3-8B         & 48.3 & 64 & 636/640 \\
-DeepSeek-R1 32B   & 55.0 & 67 & 556/640 \\
-\bottomrule
-\end{tabular}
-\caption{Rule-order robustness: the main evaluation programs re-rendered in four
-logically-equivalent rule orders ($640$ prompts $=$ $160$ (program, condition)
-groups $\times 4$). Accuracy is over all $640$ prompts; the \emph{order-flip rate}
-is the fraction of groups whose answer is not constant across the four orders
-(group counted if $\ge2$ orders parse); ``cov.'' is parsed prompts.
-}
-\label{tab:order}
-\end{table}
 
 \paragraph{E5: Weaker models underperform on ``undefined''.}
 On well-founded items whose certified answer is \emph{undefined} (gold ``cannot
@@ -585,24 +506,6 @@ extractor mis-scores). Its reasoning competence thus exceeds its answer
 accuracy -- a scoring caveat for free-form reasoning models, detailed in the
 appendix.
 
-\begin{table}[tb]
-\centering
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lcc}
-\toprule
-Model & definite (A/B) & correct ``undef.'' \\
-\midrule
-Qwen2.5-coder 32B & 9\%  & 91\% \\
-Llama3-8B         & 74\% & 26\% \\
-DeepSeek-R1 32B   & 71\% & 29\% \\
-\bottomrule
-\end{tabular}
-\caption{Behaviour on the main evaluation WFS-condition items whose certified answer is \emph{undefined} ($\approx 85$ parsed per model; same programs as E1). ``definite'' is the share answered A/B.
-}
-\label{tab:overcommit}
-\end{table}
-
 
 \paragraph{E6, mitigation 1: delegate the semantics to a solver.}
 Asking the model only to \emph{autoformalize} the scenario into a logic program
@@ -615,27 +518,6 @@ accuracy is capped by how many of the $44$ programs it renders into a
 parseable program ($44/44$, $42/44$, $38/44$). The results therefore indicate that applying the specified semantics is a
 major bottleneck, although translation fidelity still limits performance.
 
-\begin{table}[tb]
-\centering
-\small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{lcc}
-\toprule
-Model & direct WFS & $+$solver (translate-then-solve) \\
-\midrule
-Qwen2.5-coder 32B & 59 & 95 \\
-Llama3-8B         & 49 & 74 \\
-DeepSeek-R1 32B   & 62 & 89 \\
-\bottomrule
-\end{tabular}
-\caption{Translate-then-solve on $44$ structurally-diverse WFS programs (accuracy
-\% of parsed answers).  
-Per-model nulls, strict accuracy, and the verify-scaffold breakdown are
-in the appendix.}
-
-\label{tab:t2s}
-\end{table}
-
 \paragraph{Mitigation 2: fine-tune on solver-certified reasoning.}
 A small LoRA fine-tune on solver-certified chains-of-thought recovers
 near-perfect WFS accuracy on held-out items (Table~\ref{tab:sft}), and divergent
@@ -645,23 +527,6 @@ repair data. Transfer is the caveat: the same adapter nearly saturates its train
 \emph{not} transfer to an \emph{unseen abstract} framing of the same items
 ($30/44\to28/44=64\%$, no gain; appendix), so training must span framings and
 augment over logically-equivalent transforms \citep{bao2024amrlda}.
-
-\begin{table}[tb]
-\centering
-\small
-\begin{tabular}{lccc}
-\toprule
-Model & base & +SFT & +SFT+DPO \\
-\midrule
-gemma-3-4b-it & 41 & 91 & --- \\
-qwen2.5-7b    & 59 & 93 & 93 \\
-\bottomrule
-\end{tabular}
-\caption{WFS accuracy (\%) after LoRA fine-tuning on solver-certified reasoning,
-held-out 44-item set; the qwen $+$SFT cell is the mean of $3$ seeds ($91$--$96\%$).
-}
-\label{tab:sft}
-\end{table}
 
 \paragraph{Mitigation 3: verification scaffold, and language robustness.}
 A prompt-only ``verify-before-answer'' scaffold (state each atom's value before
@@ -1320,6 +1185,261 @@ TRACE: To determine if proposition `q` is true, we need to evaluate the given ru
 \end{Verbatim}
 
 
+\section{Public leaderboard and released dataset}
+\label{sec:leaderboard}
+
+\paragraph{Released dataset.}
+We release \NAFBench{} as a public, contamination-free benchmark from the
+solver-certified generator (SWI-Prolog, a well-founded solver, and clingo certify
+every atom, stable model, and query verdict). The scored task \tid{hard} is a
+single set of $77$ programs / $385$ prompts; it keeps the bounded tier
+\tid{cnf\_n8} but drops the prohibitively-large \tid{cnf\_n14}/\tid{cnf\_n22}
+($2^{14}$/$2^{22}$ assignments), which no model can search in context. A single
+\tid{load\_dataset("qbao775/naf-bench")} returns three seed-disjoint splits:
+\tid{train} ($960$, with gold), \tid{validation} ($385$ dev, with gold), and
+\tid{test} ($385$, gold withheld); fresh seeds keep it regenerable and
+contamination-free.
+
+\paragraph{Instance construction.}
+The released \tid{hard} set is generated differently from the production set used
+in the main paper. That set is organised by \emph{divergence bin} (a
+propagation-decidable control plus three negation-cycle families engineered so the
+four semantics disagree); the leaderboard generator instead draws from six
+solver-certified \emph{families}, chosen so that (i)~the gold answer cannot be
+guessed from the prompt condition---each family contributes a different mix of
+certified $(\mathrm{cred},\mathrm{skept})$ signatures---and (ii)~at least one
+family poses a genuine search problem rather than a propagation-decidable one.
+Every instance is a normal logic program whose atoms, stable models, and query
+verdict are certified under all four semantics (SWI-Prolog, a well-founded solver,
+and clingo). The families are:
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item \tid{cnf} (search): a random 3-SAT instance near the satisfiability phase
+transition ($m/n \approx 4.26$), embedded as $n$ independent choice cycles with one
+integrity constraint per clause that discards every model violating that clause;
+its stable models are exactly the satisfying assignments. The query asks about a
+single variable, so its credulous truth is equivalent to the CNF being satisfiable
+with that literal and its skeptical truth to the CNF being unsatisfiable with the
+opposite literal---both requiring search. \tid{cnf\_n8} uses $8$ variables.
+\item \tid{decided}: an acyclic, stratified program whose query is definitely true
+or false. It is the only family that yields a definite \tid{A}/\tid{B} under the
+closed-world and well-founded readings (the cyclic families all give \tid{C});
+stack depths $1$--$6$.
+\item \tid{loopy}: a negation cycle on which the well-founded reading decides the
+query while SLDNF diverges, separating the two closed-world-style readings; loop
+depths $1$--$4$.
+\item \tid{parity}: the query holds iff an even number of $n$ independent cycles
+selected a designated atom, accumulated through a stratified parity gadget, so no
+prefix of the choices settles the answer; $n \in \{4,6,8\}$.
+\item \tid{coupled}: interdependent constraints over shared atoms for which no
+local assignment decides the query; $n \in \{3,5\}$.
+\item \tid{control}: a propagation-decidable (low-ratio, satisfiable) instance
+padded with gold-neutral filler to match the token length of a search tier, so that
+any effort difference can be attributed to search rather than to reading a longer
+prompt.
+\end{itemize}
+As noted above, the two prohibitively-large search tiers \tid{cnf\_n14} and
+\tid{cnf\_n22} are excluded from the scored set.
+
+\paragraph{Public leaderboard.}
+A free, automated competition accompanies it: a \tid{\{id, prediction\}} JSONL
+(optionally with a \tid{trace}), opened as a pull request, is scored server-side
+against the private \tid{test} gold and auto-merged when it touches only
+submissions, so labels are never exposed. Ranking is by JOINT. Traced submissions
+also get \emph{trace-sound}---the share of a model's \emph{correct} answers whose
+trace commits to the certified query verdict---from the regex parser above, hence
+an approximate, auxiliary signal, not a ranking criterion.
+
+\paragraph{Current standings.}
+Table~\ref{tab:leaderboard} gives our baselines on the hidden \tid{test} split.
+The JOINT/trace-sound gap is the point: the explicit reasoners (Gemma4,
+DeepSeek-R1) justify most correct answers, Qwen2.5-coder reasons soundly under
+half the time, and the program-blind constant baseline has no trace to verify.
+
+\medskip
+{\centering
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & JOINT & \shortstack{trace-\\sound$^{a}$} & sldnf & cred & skept & wfs \\
+\midrule
+Gemma4-31B         & \textbf{75.3} & 84.9  & 100.0 & 85.7 & 77.9 & 98.7 \\
+DeepSeek-R1-32B    & 41.6          & 72.2  & 85.7  & 62.3 & 58.4 & 64.9 \\
+Qwen2.5-coder-32B  & 31.2          & 41.8  & 74.0  & 59.7 & 59.7 & 67.5 \\
+constant baseline  & 22.1          & ---   & 61.0  & 57.1 & 61.0 & 35.1 \\
+Llama3-8B          & 2.6           & 24.6  & 35.1  & 51.9 & 42.9 & 44.2 \\
+\bottomrule
+\end{tabular}
+\par}
+\captionof{table}{Leaderboard standings on the hidden \tid{test} split ($385$ prompts,
+$77$ programs); accuracy (\%), ranked by JOINT. $^{a}$\emph{trace-sound} is an
+auxiliary regex-based approximation, not a ranking criterion.}
+\label{tab:leaderboard}
+\medskip
+
+\paragraph{Auditing the trace-soundness parser.}
+Because the regex parser underwrites the \emph{trace-sound} column, we audit how
+far it can be trusted. We draw a balanced sample of $120$ traces ($6$ models
+$\times$ $4$ named semantics $\times$ $5$ programs) and have \emph{two independent
+frontier judges} (\texttt{gpt-5.6-sol} and \texttt{gpt-5.4}) each classify every
+trace under the same four-label taxonomy as the parser (\emph{sound},
+\emph{contradicted}, \emph{unverifiable}, \emph{no-derivation}; example traces in
+the Example Traces appendix), reading the program, the specified semantics, the
+certified answer, and the trace (temperature $0$, completion tokens logged). This is
+an automated audit, not human annotation.
+The two judges agree \emph{substantially} on their own (Cohen's
+$\kappa=0.78$, raw agreement $0.87$), so their consensus is a usable reference;
+against that consensus ($104/120$ agreed traces) the regex parser agrees only
+\emph{fairly} (accuracy $0.49$, $\kappa=0.29$). The parser is reliable in exactly
+one direction: its \emph{contradicted} verdict has precision $1.00$ (when it flags
+a trace as contradicting the answer, both judges concur), but its \emph{sound}
+verdict has precision $0.62$ and its \emph{unverifiable} verdict precision $0.10$.
+The audit therefore confirms, and quantifies, the concern that regex trace-scoring
+is coarse: we treat \emph{trace-sound} only as a directional auxiliary signal and
+rest no quantitative claim on it, using it alongside---never in place of---the
+solver-certified JOINT accuracy. The $120$-trace sheet, both judges' verdicts, and
+the scoring script are released for re-auditing, including by human annotators.
+
+\section{Further Experimental Tables}
+These tables support experiments E2--E6 in the main text; each is referenced from
+the corresponding paragraph there.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & control & even-1 & odd & even-2 \\
+\midrule
+Qwen2.5-coder 32B & 65 & 67 & 62 & 72 \\
+Llama3-8B & 78 & 30 & 37 & 51 \\
+DeepSeek-R1 32B   & 81 & 38 & 52 & 35 \\
+\bottomrule
+\end{tabular}
+\caption{Accuracy (\%) by divergence bin, semantics named (excludes the
+no-instruction baseline). ``control'' = all four semantic viewpoints agree; ``even-1''
+even-one-sided, ``even-2'' even-both-sided. Weaker models are strong on control
+and collapse on divergent bins despite identical program size. Each bin has
+$30$ programs $\times\,4$ semantics ($120$ prompts, minus a few unparsed).}
+
+\label{tab:perbin}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{5}{c}{negation depth (accuracy \%)} \\
+\cmidrule(l){2-6}
+Model & $d{=}0$ & $2$ & $4$ & $6$ & $8$ \\
+\midrule
+Qwen2.5-coder 32B & 71 & 67 & 67 & 64 & 64 \\
+Llama3-8B         & 44 & 43 & 45 & 44 & 51 \\
+DeepSeek-R1 32B   & 42 & 61 & 68 & 41 & 51 \\
+\midrule
+ & \multicolumn{5}{c}{shared-subgoal width (accuracy \%)} \\
+\cmidrule(l){2-6}
+Model & $w{=}0$ & $2$ & $4$ & $6$ & $8$ \\
+\midrule
+Qwen2.5-coder 32B & 69 & 73 & 62 & 62 & 68 \\
+Llama3-8B         & 38 & 59 & 44 & 37 & 49 \\
+DeepSeek-R1 32B   & 62 & 50 & 56 & 38 & 59 \\
+\bottomrule
+\end{tabular}
+\caption{Marginal accuracy along the two nominal-complexity axes (depth sweep
+averaged over width, and vice versa) on the larger grid ($222$ prompts, $74$
+programs, even-one-sided bin): each of the $25$ depth$\times$width cells contributes up to three distinct programs $\times$ three conditions (credulous/skeptical/WFS). 
+}
+
+\label{tab:size}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & accuracy (\%) & flip (\%) & cov. \\
+\midrule
+\multicolumn{4}{l}{\emph{Frontier}} \\
+Claude Sonnet 5   & 99.7 & \phantom{0}1 & 640/640 \\
+GPT-5.6 Sol       & 100  & \phantom{0}0 & 640/640 \\
+o4-mini           & 94.8 & 15 & 640/640 \\
+\midrule
+\multicolumn{4}{l}{\emph{Open-source}} \\
+Qwen2.5-coder 32B & 68.1 & 54 & 640/640 \\
+Llama3-8B         & 48.3 & 64 & 636/640 \\
+DeepSeek-R1 32B   & 55.0 & 67 & 556/640 \\
+\bottomrule
+\end{tabular}
+\caption{Rule-order robustness: the main evaluation programs re-rendered in four
+logically-equivalent rule orders ($640$ prompts $=$ $160$ (program, condition)
+groups $\times 4$). Accuracy is over all $640$ prompts; the \emph{order-flip rate}
+is the fraction of groups whose answer is not constant across the four orders
+(group counted if $\ge2$ orders parse); ``cov.'' is parsed prompts.
+}
+\label{tab:order}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcc}
+\toprule
+Model & definite (A/B) & correct ``undef.'' \\
+\midrule
+Qwen2.5-coder 32B & 9\%  & 91\% \\
+Llama3-8B         & 74\% & 26\% \\
+DeepSeek-R1 32B   & 71\% & 29\% \\
+\bottomrule
+\end{tabular}
+\caption{Behaviour on the main evaluation WFS-condition items whose certified answer is \emph{undefined} ($\approx 85$ parsed per model; same programs as E1). ``definite'' is the share answered A/B.
+}
+\label{tab:overcommit}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lcc}
+\toprule
+Model & direct WFS & $+$solver (translate-then-solve) \\
+\midrule
+Qwen2.5-coder 32B & 59 & 95 \\
+Llama3-8B         & 49 & 74 \\
+DeepSeek-R1 32B   & 62 & 89 \\
+\bottomrule
+\end{tabular}
+\caption{Translate-then-solve on $44$ structurally-diverse WFS programs (accuracy
+\% of parsed answers).  
+Per-model nulls, strict accuracy, and the verify-scaffold breakdown are
+in the appendix.}
+
+\label{tab:t2s}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & base & +SFT & +SFT+DPO \\
+\midrule
+gemma-3-4b-it & 41 & 91 & --- \\
+qwen2.5-7b    & 59 & 93 & 93 \\
+\bottomrule
+\end{tabular}
+\caption{WFS accuracy (\%) after LoRA fine-tuning on solver-certified reasoning,
+held-out 44-item set; the qwen $+$SFT cell is the mean of $3$ seeds ($91$--$96\%$).
+}
+\label{tab:sft}
+\end{table}
+
+\clearpage
+
 \section{Naturalistic Validity: Real-Rulebook Instances}
 \label{app:realtext}
 To check that the cross-semantic divergences \NAFBench{} generates procedurally
@@ -1435,118 +1555,5 @@ bin. Temperature $0$, single pass; completion-token usage logged.}
 \label{tab:realtext_models}
 \end{table}
 
-\section{Public leaderboard and released dataset}
-\label{sec:leaderboard}
-
-\paragraph{Released dataset.}
-We release \NAFBench{} as a public, contamination-free benchmark from the
-solver-certified generator (SWI-Prolog, a well-founded solver, and clingo certify
-every atom, stable model, and query verdict). The scored task \tid{hard} is a
-single set of $77$ programs / $385$ prompts; it keeps the bounded tier
-\tid{cnf\_n8} but drops the prohibitively-large \tid{cnf\_n14}/\tid{cnf\_n22}
-($2^{14}$/$2^{22}$ assignments), which no model can search in context. A single
-\tid{load\_dataset("qbao775/naf-bench")} returns three seed-disjoint splits:
-\tid{train} ($960$, with gold), \tid{validation} ($385$ dev, with gold), and
-\tid{test} ($385$, gold withheld); fresh seeds keep it regenerable and
-contamination-free.
-
-\paragraph{Instance construction.}
-The released \tid{hard} set is generated differently from the production set used
-in the main paper. That set is organised by \emph{divergence bin} (a
-propagation-decidable control plus three negation-cycle families engineered so the
-four semantics disagree); the leaderboard generator instead draws from six
-solver-certified \emph{families}, chosen so that (i)~the gold answer cannot be
-guessed from the prompt condition---each family contributes a different mix of
-certified $(\mathrm{cred},\mathrm{skept})$ signatures---and (ii)~at least one
-family poses a genuine search problem rather than a propagation-decidable one.
-Every instance is a normal logic program whose atoms, stable models, and query
-verdict are certified under all four semantics (SWI-Prolog, a well-founded solver,
-and clingo). The families are:
-\begin{itemize}\setlength{\itemsep}{2pt}
-\item \tid{cnf} (search): a random 3-SAT instance near the satisfiability phase
-transition ($m/n \approx 4.26$), embedded as $n$ independent choice cycles with one
-integrity constraint per clause that discards every model violating that clause;
-its stable models are exactly the satisfying assignments. The query asks about a
-single variable, so its credulous truth is equivalent to the CNF being satisfiable
-with that literal and its skeptical truth to the CNF being unsatisfiable with the
-opposite literal---both requiring search. \tid{cnf\_n8} uses $8$ variables.
-\item \tid{decided}: an acyclic, stratified program whose query is definitely true
-or false. It is the only family that yields a definite \tid{A}/\tid{B} under the
-closed-world and well-founded readings (the cyclic families all give \tid{C});
-stack depths $1$--$6$.
-\item \tid{loopy}: a negation cycle on which the well-founded reading decides the
-query while SLDNF diverges, separating the two closed-world-style readings; loop
-depths $1$--$4$.
-\item \tid{parity}: the query holds iff an even number of $n$ independent cycles
-selected a designated atom, accumulated through a stratified parity gadget, so no
-prefix of the choices settles the answer; $n \in \{4,6,8\}$.
-\item \tid{coupled}: interdependent constraints over shared atoms for which no
-local assignment decides the query; $n \in \{3,5\}$.
-\item \tid{control}: a propagation-decidable (low-ratio, satisfiable) instance
-padded with gold-neutral filler to match the token length of a search tier, so that
-any effort difference can be attributed to search rather than to reading a longer
-prompt.
-\end{itemize}
-As noted above, the two prohibitively-large search tiers \tid{cnf\_n14} and
-\tid{cnf\_n22} are excluded from the scored set.
-
-\paragraph{Public leaderboard.}
-A free, automated competition accompanies it: a \tid{\{id, prediction\}} JSONL
-(optionally with a \tid{trace}), opened as a pull request, is scored server-side
-against the private \tid{test} gold and auto-merged when it touches only
-submissions, so labels are never exposed. Ranking is by JOINT. Traced submissions
-also get \emph{trace-sound}---the share of a model's \emph{correct} answers whose
-trace commits to the certified query verdict---from the regex parser above, hence
-an approximate, auxiliary signal, not a ranking criterion.
-
-\paragraph{Current standings.}
-Table~\ref{tab:leaderboard} gives our baselines on the hidden \tid{test} split.
-The JOINT/trace-sound gap is the point: the explicit reasoners (Gemma4,
-DeepSeek-R1) justify most correct answers, Qwen2.5-coder reasons soundly under
-half the time, and the program-blind constant baseline has no trace to verify.
-
-\medskip
-{\centering
-\setlength{\tabcolsep}{3pt}\footnotesize
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-Model & JOINT & \shortstack{trace-\\sound$^{a}$} & sldnf & cred & skept & wfs \\
-\midrule
-Gemma4-31B         & \textbf{75.3} & 84.9  & 100.0 & 85.7 & 77.9 & 98.7 \\
-DeepSeek-R1-32B    & 41.6          & 72.2  & 85.7  & 62.3 & 58.4 & 64.9 \\
-Qwen2.5-coder-32B  & 31.2          & 41.8  & 74.0  & 59.7 & 59.7 & 67.5 \\
-constant baseline  & 22.1          & ---   & 61.0  & 57.1 & 61.0 & 35.1 \\
-Llama3-8B          & 2.6           & 24.6  & 35.1  & 51.9 & 42.9 & 44.2 \\
-\bottomrule
-\end{tabular}
-\par}
-\captionof{table}{Leaderboard standings on the hidden \tid{test} split ($385$ prompts,
-$77$ programs); accuracy (\%), ranked by JOINT. $^{a}$\emph{trace-sound} is an
-auxiliary regex-based approximation, not a ranking criterion.}
-\label{tab:leaderboard}
-\medskip
-
-\paragraph{Auditing the trace-soundness parser.}
-Because the regex parser underwrites the \emph{trace-sound} column, we audit how
-far it can be trusted. We draw a balanced sample of $120$ traces ($6$ models
-$\times$ $4$ named semantics $\times$ $5$ programs) and have \emph{two independent
-frontier judges} (\texttt{gpt-5.6-sol} and \texttt{gpt-5.4}) each classify every
-trace under the same four-label taxonomy as the parser (\emph{sound},
-\emph{contradicted}, \emph{unverifiable}, \emph{no-derivation}; example traces in
-the Example Traces appendix), reading the program, the specified semantics, the
-certified answer, and the trace (temperature $0$, completion tokens logged). This is
-an automated audit, not human annotation.
-The two judges agree \emph{substantially} on their own (Cohen's
-$\kappa=0.78$, raw agreement $0.87$), so their consensus is a usable reference;
-against that consensus ($104/120$ agreed traces) the regex parser agrees only
-\emph{fairly} (accuracy $0.49$, $\kappa=0.29$). The parser is reliable in exactly
-one direction: its \emph{contradicted} verdict has precision $1.00$ (when it flags
-a trace as contradicting the answer, both judges concur), but its \emph{sound}
-verdict has precision $0.62$ and its \emph{unverifiable} verdict precision $0.10$.
-The audit therefore confirms, and quantifies, the concern that regex trace-scoring
-is coarse: we treat \emph{trace-sound} only as a directional auxiliary signal and
-rest no quantitative claim on it, using it alongside---never in place of---the
-solver-certified JOINT accuracy. The $120$-trace sheet, both judges' verdicts, and
-the scoring script are released for re-auditing, including by human annotators.
 
 \end{document}
