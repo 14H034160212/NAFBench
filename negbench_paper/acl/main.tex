@@ -58,10 +58,12 @@ reading.
 These headline numbers, however, reflect a saturated and guessable
 set: once a semantics-label shortcut and benchmark saturation are removed by
 signature-balanced, structurally diverse construction, a semantics-only guesser
-falls from $100\%$ to $22.1\%$ JOINT and the strongest model drops to $89.6\%$
-(others to $74\%$ or below), relocating the result from ``largely solved'' to
-apparent competence that collapses once shortcuts are controlled. The
-frontier--open gap tracks model scale and training, not open availability.
+falls from $100\%$ to $22.1\%$ JOINT and the strongest model drops to $89.6\%$,
+with the next two---one open-weight $31$B model at $75\%$ and one frontier model at
+$74\%$---indistinguishable behind it, relocating the result from ``largely solved''
+to apparent competence that collapses once shortcuts are controlled. That ordering
+is the clearest evidence that the frontier--open gap tracks model scale and
+training, not open availability.
 Delegating the semantics to a solver, fine-tuning on certified
 reasoning, or forcing an explicit three-valued verdict each partly closes the
 gap, localizing it to \emph{applying} rather than \emph{reading} the semantics.
@@ -77,6 +79,21 @@ Arthur Conan Doyle, ``The Adventure of Silver Blaze'' (1892)
 \end{quote}
 
 \section{Introduction}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.80\linewidth]{figs/fig_overview.pdf}
+\caption{Left: one program and one query carry four certified answers, so the
+reading in force decides the result and the model is told which one to apply.
+Centre: how an instance is built. The gold comes from the solver stack rather
+than from a model, and the verbalization varies framing and rule order in ways
+that leave the certified answer invariant, so difficulty is a property of the
+program and not of the wording. Right: \textsc{joint} accuracy on the
+signature-balanced \texttt{hard\_v3} set, summed over the structural families of
+Table~\ref{tab:byfamily}. On the single-signature set the frontier scores
+$100\%$ and so does a semantics-only guesser; balancing the signatures separates
+them.}
+\label{fig:overview}
+\end{figure*}
 
 Reasoning from absent information is common in high-stakes decision making, and the intended meaning of ``not'' varies across settings. In law, %Added by KS:
 the presumption of innocence offers an intuitive analogy for negation as failure: guilt must be established positively, and when every attempt to establish guilt fails, innocence is retained by default. By contrast, skeptical reasoning accepts a conclusion only if it holds in every possible account consistent with the available evidence.
@@ -92,7 +109,7 @@ Isolating negation semantics and the propagation of undetermined conclusions req
 We introduce \NAFBench, a procedural generator of solver-certified instances built around this control. The generator emits ground normal logic programs with controlled depth, width, and cycle structure, and %Del by KS:certifies each program under four semantics---SLDNF/closed-world, well-founded (WFS), and stable-model credulous and skeptical---using
  certifies each program under SLDNF, well-founded semantics (WFS), and stable-model semantics, recording both credulous and skeptical entailment using
 SWI-Prolog, 
-a well-founded solver, and clingo so that a single instance carries up to four divergent certified answers (Figure~\ref{fig:running}). Difficulty is decomposed into four separable measures: divergence from a model's default reading (behavioural, measured per model), semantic divergence (a property of the instance), nominal complexity (generator parameters), and realized solver hardness (choice points and fixpoint iterations), which allows observed failures to be attributed to a source. Programs are verbalized under multiple framings, languages, and rule orders that leave the certified answer invariant, separating semantic competence from sensitivity to framing, order, and length, and permitting difficulty to be regressed onto structure with token count held fixed. We evaluate models in two conditions: with the intended negation semantics stated in the prompt, and with the semantics left unspecified.
+a well-founded solver, and clingo so that a single instance carries up to four divergent certified answers (Figure~\ref{fig:overview}). Difficulty is decomposed into four separable measures: divergence from a model's default reading (behavioural, measured per model), semantic divergence (a property of the instance), nominal complexity (generator parameters), and realized solver hardness (choice points and fixpoint iterations), which allows observed failures to be attributed to a source. Programs are verbalized under multiple framings, languages, and rule orders that leave the certified answer invariant, separating semantic competence from sensitivity to framing, order, and length, and permitting difficulty to be regressed onto structure with token count held fixed. We evaluate models in two conditions: with the intended negation semantics stated in the prompt, and with the semantics left unspecified.
 
 We use six models in two panels: three frontier systems (\texttt{claude-sonnet-5}, \texttt{gpt-5.6-sol}, \texttt{o4-mini}) and three open-weight models in the $8$--$32$B range (\texttt{qwen2.5-coder-32b}, \texttt{deepseek-r1-32b}, \texttt{llama3-8b}). With the semantics left unspecified, the two strongest frontier models answer as though following a single default rule, agreeing on all $120$ such items in a pattern no constant-answer baseline reproduces. Once a semantics is named, the panels separate: the open models are substantially weaker and show no consistent default reading, with trace audits pointing to distinct modes of failure. A translate-then-solve baseline and a small fine-tuning study improve adherence to the specified semantics.
 
@@ -111,22 +128,17 @@ delegation, certified fine-tuning, or verification scaffolding recover the speci
 reading.
 
 \paragraph{Findings in brief.}
-Following a specified reading is far from solved. On a single-signature set the two
-strongest models score $100\%$, but this reflects benchmark saturation and a
-semantics-label shortcut: on a signature-balanced, structurally diverse set
-(\texttt{hard\_v3}, Section~\ref{sec:hardv3}) a semantics-only guesser falls from
-$100\%$ to $22.1\%$ JOINT and the best model to $89.6\%$ (others to $74\%$ or below).
-The difficulty localizes to negation cycles and combinatorial search rather than
-prompt length; a cyclic-agreeing control shows the bottleneck is \emph{applying} the
-specified reading, not detecting the cycle; and fine-tuning recovers the reading only
-within its training distribution. Apparent frontier competence thus collapses once
-these shortcuts and saturation are controlled. Because every instance is rendered
-into natural language under multiple framings, rule orders, and languages that leave
-the certified answer invariant, \NAFBench{} further separates \emph{semantic
-competence} from \emph{linguistic robustness}: open models flip their answer on a
-majority of logically identical rule shufflings and on up to $41\%$ of surface
-reframings (frontier $0$--$15\%$), so a correct answer under one phrasing does not
-survive another.
+Following a specified reading is far from solved. The $100\%$ of the two strongest
+models on a single-signature set reflects benchmark saturation and a semantics-label
+shortcut: on the signature-balanced \texttt{hard\_v3} set (Section~\ref{sec:hardv3})
+the best model drops to $89.6\%$ JOINT and a semantics-only guesser to $22.1\%$. A
+cyclic-agreeing control localizes the bottleneck to \emph{applying} the specified
+reading, not detecting the cycle, and fine-tuning recovers it only within
+distribution. Because each instance is rendered under multiple framings, rule
+orders, and languages that leave the certified answer invariant, \NAFBench{}
+separates \emph{semantic competence} from \emph{linguistic robustness}: open models
+flip on a majority of rule shufflings and up to $41\%$ of reframings (frontier
+$0$--$15\%$).
 
 
 
@@ -168,7 +180,7 @@ A wider literature on negation in logic programming lies outside the benchmark's
 \section{The \NAFBench{} Benchmarking Tool}
 \label{sec:tool}
 
-\NAFBench is a fully automatic pipeline (Figure~\ref{fig:pipeline}) with
+\NAFBench is a fully automatic pipeline (Figure~\ref{fig:overview}) with
 solver-certified ground truth and no human annotation, so it can be regenerated
 harder as models improve.
 
@@ -192,7 +204,7 @@ label spaces
 \]
 where $\circlearrowleft$ is SLDNF non-termination and $u$ is WFS undefined. The four coincide on \emph{acyclic} programs; divergence requires a cycle, and cycles through negation are what \NAFBench targets. 
 
-Figure~\ref{fig:running} shows an example with divergent labels. Consider the loop $b\!\to\!c\!\to\!d\!\to\!b$, an
+Figure~\ref{fig:overview} shows an example with divergent labels. Consider the loop $b\!\to\!c\!\to\!d\!\to\!b$, an
 odd cycle through negation. \emph{Stable models}: a set $M$ is stable iff
 it equals the least model of the Gelfond--Lifschitz reduct $P^M$. Suppose $b\in
 M$; then \code{b :- not c} forces $c\notin M$; since \code{c :- not d} is $c$'s
@@ -209,30 +221,6 @@ therefore $a$, is \emph{undefined}. \emph{SLDNF}: resolving \code{a} unfolds int
 the loop and does not terminate. 
 Even and odd cycles behave differently: an even loop such as \code{e :- not f}, \code{f :- not e} has two stable models ($\{e\}$ and $\{f\}$), so a query on one side is credulously true but skeptically false, whereas the odd loop above admits none.
 
-\begin{figure}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\fbox{\parbox{0.9\columnwidth}{%\centering
-\ttfamily
-a :- b.\\ b :- not c.\\\ c :- not d.\\ d :- not b. \\[2pt]
-\rmfamily\normalfont query: \ttfamily a\rmfamily?
-}}\\[4pt]
-\begin{tabular}{lll}
-\toprule
-Semantics & Output & Answer on \code{a} \\
-\midrule
- SLDNF (operational) & 2-valued $+\;\circlearrowleft$ & \emph{non-termination} ($\circlearrowleft$) \\
-Well-founded        & 3-valued & \emph{undefined} ($u$) \\
-Stable, credulous ($\exists$) & 2-valued & No \\
-Stable, skeptical ($\forall$) & 2-valued & Yes (vacuous) \\
-\bottomrule
-\end{tabular}
-\caption{One program, one query, four certified answers. The odd negation loop
-admits no stable model, so credulous is false while skeptical is vacuously true;
-WFS reports undefined and  SLDNF does not terminate.}
-\label{fig:running}
-\end{figure}
 
 
 
@@ -375,7 +363,7 @@ points on accuracy for the open panel.}
 
 
 
-\paragraph{E1: Semantic following is unsolved below the frontier.} Table~\ref{tab:main} shows a sharp capability split. Two frontier models---Claude Sonnet 5 and GPT-5.6 Sol---score $100\%$ across all four semantics, and o4-mini is near-perfect ($98$--$100\%$ on credulous, skeptical, and closed-world), dropping only on the well-founded reading ($81\%$). The open panel is far lower: the strongest (Qwen2.5-coder~32B) reaches only $59$--$74\%$ and the weakest (Llama3-8B) $31$--$64\%$. Accuracy is moreover an upper bound on competence here, because on the odd bin an odd cycle admits no stable model, so the skeptical answer is vacuously \emph{yes}---the same letter produced by plain forward-chaining that never notices the cycle at all. Two open models credited on $23/30$ and $25/30$ skeptical odd-cycle items fall to $3/30$ and $2/30$ on the \emph{same} programs under the credulous reading (supplement), where the coincidence disappears. The frontier $100\%$ is itself an artifact of this single-signature, saturated set: Section~\ref{sec:hardv3} removes the label shortcut and the saturation on a signature-balanced set and relocates frontier performance from \emph{solved} ($100\%$) to merely strong ($89.6\%$ JOINT, others $\le 74\%$), so the apparent ceiling is a property of the easy set rather than of the task.
+\paragraph{E1: Semantic following is unsolved below the frontier.} Table~\ref{tab:main} shows a sharp capability split. Two frontier models---Claude Sonnet 5 and GPT-5.6 Sol---score $100\%$ across all four semantics, and o4-mini is near-perfect ($98$--$100\%$ on credulous, skeptical, and closed-world), dropping only on the well-founded reading ($81\%$). The open panel is far lower: the strongest (Qwen2.5-coder~32B) reaches only $59$--$74\%$ and the weakest (Llama3-8B) $31$--$64\%$. Accuracy is moreover an upper bound on competence here, because on the odd bin an odd cycle admits no stable model, so the skeptical answer is vacuously \emph{yes}---the same letter produced by plain forward-chaining that never notices the cycle at all. Two open models credited on $23/30$ and $25/30$ skeptical odd-cycle items fall to $3/30$ and $2/30$ on the \emph{same} programs under the credulous reading (supplement), where the coincidence disappears. The frontier $100\%$ is itself an artifact of this single-signature, saturated set: on the signature-balanced set of Section~\ref{sec:hardv3} the best model falls to $89.6\%$ JOINT and an open $31$B model places above a frontier one, so the ceiling is a property of the easy set, not the task.
 
 \paragraph{E2: The failure concentrates on divergent bins.}
 Table~\ref{tab:perbin} breaks accuracy down by divergence bin (semantics named; Appendix~\ref{app:further}).
@@ -564,26 +552,24 @@ optimization \citep{bao2026rlearner}, and priors that curb ``logic inertia''
 \citep{bao2025conflict}---motivate our mitigation study.
 
 \section{Discussion}
-The tables tell one story: models separate on a single axis---how they handle
-negation \emph{cycles}---while staying competent on acyclic controls. Frontier
-models re-tool to the named semantics and largely solve the task; the open panel
-collapses on the divergent bins, the exception being Qwen2.5-coder. On well-founded
-\emph{undefined} queries the weaker models return a definite two-valued verdict
-rather than the certified value, and the failure is explained neither by program
-size nor by surface form. The missing competence is narrow: applying a
-\emph{specified} default-negation semantics under load, and in particular
-representing the third truth value---a diagnosis possible only because each instance
-carries four independently certified answers. The frontier/open contrast reflects
-model scale and training, not open availability: within the open panel, parameter
-count alone does not predict the failure.
+The tables tell one story: models separate on how they handle negation
+\emph{cycles} while staying competent on acyclic controls. Frontier models re-tool
+to the named semantics and largely solve the task; the open panel collapses on the
+divergent bins (the exception being Qwen2.5-coder), returning a definite two-valued
+verdict on well-founded \emph{undefined} queries. The missing competence is
+narrow---applying a \emph{specified} default-negation semantics under load, and in
+particular representing the third truth value---and is explained by neither program
+size nor surface form, a diagnosis possible only because each instance carries four
+independently certified answers. The frontier/open contrast reflects scale and
+training, not open availability.
 
 \paragraph{Keeping it hard, and extending it.}
 \texttt{hard\_v3} already de-saturates the frontier and, being solver-certified, can
 be regenerated at higher difficulty. Two extensions follow: an expert-authored
 domain subset pairing each scenario with prior-neutral and prior-reversed variants
 (a small pilot shows realistic phrasing introduces content priors distinct from
-logical competence), and a human study to calibrate our automated trace-soundness
-signal, which a cheap LLM-as-judge proxy matched only weakly.
+logical competence), and a human study to calibrate the automated trace-soundness
+signal, which a two-judge audit already shows is only a coarse proxy.
 
 \section{Conclusion}
 We introduced \NAFBench, a solver-certified generator that makes the negation
@@ -617,7 +603,10 @@ measure content-prior effects cleanly. (iii)~\emph{Mitigations.} The
 fine-tuning result is a within-distribution recovery on a single small open model
 with limited seeds; it does not establish general, transferable semantic control.
 (iv)~\emph{Trace analysis.} Reasoning-trace soundness is scored by an automated
-parser whose rates are lower bounds; human validation is partial. (v)~\emph{Model
+parser; a two-judge audit (Appendix~\ref{sec:leaderboard}) finds it agrees only fairly
+with a frontier-judge consensus ($\kappa=0.29$), so we treat it as a coarse,
+directional signal and rest no quantitative claim on it; human validation is left
+for future work. (v)~\emph{Model
 panel.} Frontier models are accessed through APIs without temperature control and
 open models are served quantized, so individual scores are point estimates under
 fixed decoding rather than exhaustively tuned results.
@@ -1165,6 +1154,27 @@ auxiliary regex-based approximation, not a ranking criterion.}
 \label{tab:leaderboard}
 \medskip
 
+\paragraph{Auditing the trace-soundness parser.}
+Because the regex parser underwrites the \emph{trace-sound} column, we audit how
+far it can be trusted. We draw a balanced sample of $120$ traces ($6$ models
+$\times$ $4$ named semantics $\times$ $5$ programs) and have \emph{two independent
+frontier judges} (\texttt{gpt-5.6-sol} and \texttt{gpt-5.4}) each classify every
+trace under the same four-label taxonomy as the parser (\emph{sound},
+\emph{contradicted}, \emph{unverifiable}, \emph{no-derivation}), reading the
+program, the specified semantics, the certified answer, and the trace (temperature
+$0$, completion tokens logged). This is an automated audit, not human annotation.
+The two judges agree \emph{substantially} on their own (Cohen's
+$\kappa=0.78$, raw agreement $0.87$), so their consensus is a usable reference;
+against that consensus ($104/120$ agreed traces) the regex parser agrees only
+\emph{fairly} (accuracy $0.49$, $\kappa=0.29$). The parser is reliable in exactly
+one direction: its \emph{contradicted} verdict has precision $1.00$ (when it flags
+a trace as contradicting the answer, both judges concur), but its \emph{sound}
+verdict has precision $0.62$ and its \emph{unverifiable} verdict precision $0.10$.
+The audit therefore confirms, and quantifies, the concern that regex trace-scoring
+is coarse: we treat \emph{trace-sound} only as a directional auxiliary signal and
+rest no quantitative claim on it, using it alongside---never in place of---the
+solver-certified JOINT accuracy. The $120$-trace sheet, both judges' verdicts, and
+the scoring script are released for re-auditing, including by human annotators.
 
 
 \section{Further Experimental Tables and Mitigation Analyses}
@@ -1394,38 +1404,8 @@ distinction explicit.
 
 \section{Generation Pipeline and Algorithm}
 \label{app:pipeline}
-\begin{figure*}[t]
-\centering
-\begin{tikzpicture}[
-  node distance=6mm and 10mm,
-  box/.style={draw=blLine,fill=blFill,text=blTxt,rounded corners=2pt,
-              align=center,inner sep=4pt,font=\small,minimum height=10mm,
-              text width=24mm},
-  gen/.style={box,draw=tlLine,fill=tlFill,text=tlTxt},
-  sco/.style={box,draw=pkLine,fill=pkFill,text=pkTxt},
-  ar/.style={-{Latex[length=2mm]},blLine,thick}]
-  \node[gen] (gp) {Generate normal logic program\\{\footnotesize depth, strata, cycles}};
-  \node[box,right=of gp] (solve) {Solve under all 4 semantics\\{\footnotesize SWI-Prolog, clingo, WFS}};
-  \node[box,right=of solve] (label) {Label divergence bin};
-  \node[gen,below=8mm of gp] (nl) {Render to NL\\{\footnotesize several framings, orders}};
-  \node[box,right=of nl] (prompt) {Prompt model\\{\footnotesize C0 / C1 / C2}};
-  \node[sco,right=of prompt] (score) {Score vs.\ specified};
-  \draw[ar] (gp) -- (solve);
-  \draw[ar] (solve) -- (label);
-  \draw[ar] (gp) -- (nl);
-  \draw[ar] (nl) -- (prompt);
-  \draw[ar] (prompt) -- (score);
-  \draw[ar] (label) -- (score);
-\end{tikzpicture}
-\caption{The \NAFBench{} generation-and-verification pipeline. A generated
-program is (i) solved under all four semantics to obtain certified labels and a
-divergence bin, and (ii) rendered to natural language under several framings and
-rule orders. The model is prompted under conditions C0 (no semantics named), C1
-(semantics named, agreeing instance), and C2 (semantics named, divergent
-instance); answers are scored against the certified label.
-}
-\label{fig:pipeline}
-\end{figure*}
+The pipeline is drawn in Figure~\ref{fig:overview}; this appendix gives the
+algorithm behind it.
 
 \begin{algorithm}[t]
 \caption{Certified per-cell generation}
@@ -1535,12 +1515,12 @@ completion tokens logged), and the subset and protocol are released so further p
 can be added.
 
 \begin{table}[t]\centering\footnotesize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lccccc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
 & & \multicolumn{3}{c}{JOINT by bin} & skept. \\
 \cmidrule(lr){3-5}
-Model & JOINT & control & mutex & circ. & (per-read) \\
+Model & JOINT & ctrl & mutex & circ. & (per-read) \\
 \midrule
 \multicolumn{6}{l}{\emph{Open (served locally)}}\\
 Llama3 8B          & 33.3 & 80 & \phantom{0}0 & \phantom{0}0 & 50 \\
