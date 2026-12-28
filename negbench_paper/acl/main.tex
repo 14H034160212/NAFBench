@@ -111,7 +111,7 @@ We introduce \NAFBench, a procedural generator of solver-certified instances bui
 SWI-Prolog, 
 a well-founded solver, and clingo so that a single instance carries up to four divergent certified answers (Figure~\ref{fig:overview}). Difficulty is decomposed into four separable measures: divergence from a model's default reading (behavioural, measured per model), semantic divergence (a property of the instance), nominal complexity (generator parameters), and realized solver hardness (choice points and fixpoint iterations), which allows observed failures to be attributed to a source. Programs are verbalized under multiple framings, languages, and rule orders that leave the certified answer invariant, separating semantic competence from sensitivity to framing, order, and length, and permitting difficulty to be regressed onto structure with token count held fixed. We evaluate models in two conditions: with the intended negation semantics stated in the prompt, and with the semantics left unspecified.
 
-We use six models in two panels: three frontier systems (\texttt{claude-sonnet-5}, \texttt{gpt-5.6-sol}, \texttt{o4-mini}) and three open-weight models in the $8$--$32$B range (\texttt{qwen2.5-coder-32b}, \texttt{deepseek-r1-32b}, \texttt{llama3-8b}). With the semantics left unspecified, the two strongest frontier models answer as though following a single default rule, agreeing on all $120$ such items in a pattern no constant-answer baseline reproduces. Once a semantics is named, the panels separate: the open models are substantially weaker and show no consistent default reading, with trace audits pointing to distinct modes of failure. A translate-then-solve baseline and a small fine-tuning study improve adherence to the specified semantics.
+We use six models in two panels: three frontier systems (\texttt{claude-sonnet-5}, \texttt{gpt-5.6-sol}, \texttt{o4-mini}) and three open-weight models in the $8$--$32$B range (\texttt{qwen2.5-coder-32b}, \texttt{deepseek-r1-32b}, \texttt{llama3-8b}). With the semantics left unspecified, the two strongest frontier models agree on all $120$ main-set items---an artifact of its single signature: on divergent programs their defaults diverge (one closed-world, one well-founded), so they share no default policy. Once a semantics is named, the panels separate: the open models are substantially weaker and show no consistent default reading, with trace audits pointing to distinct modes of failure. A translate-then-solve baseline and a small fine-tuning study improve adherence to the specified semantics.
 
 Because instances are synthetic, the benchmark is \emph{contamination-resistant}
 and regenerable as models improve, at some cost to ecological validity---which we
@@ -1126,7 +1126,10 @@ trace commits to the certified query verdict---from the regex parser above, henc
 an approximate, auxiliary signal, not a ranking criterion.
 
 \paragraph{Current standings.}
-Table~\ref{tab:leaderboard} gives our baselines on the hidden \tid{test} split.
+Table~\ref{tab:leaderboard} gives our baselines on the hidden \tid{test} split (the
+open models and the program-blind constant baseline; the frontier API models,
+including the $89.6\%$ best score of Section~\ref{sec:hardv3}, are not part of the
+public leaderboard).
 The JOINT/trace-sound gap is the point: the explicit reasoners (Gemma4,
 DeepSeek-R1) justify most correct answers, Qwen2.5-coder reasons soundly under
 half the time, and the program-blind constant baseline has no trace to verify.
