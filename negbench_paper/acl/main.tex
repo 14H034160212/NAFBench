@@ -61,9 +61,9 @@ signature-balanced, structurally diverse construction, a semantics-only guesser
 falls from $100\%$ to $22.1\%$ JOINT and the strongest model drops to $89.6\%$,
 with the next two---one open-weight $31$B model at $75\%$ and one frontier model at
 $74\%$---indistinguishable behind it, relocating the result from ``largely solved''
-to apparent competence that collapses once shortcuts are controlled. That ordering
-is the clearest evidence that the frontier--open gap tracks model scale and
-training, not open availability.
+to apparent competence that collapses once shortcuts are controlled. This ordering
+suggests the frontier--open gap tracks model scale and training rather than open
+availability.
 Delegating the semantics to a solver, fine-tuning on certified
 reasoning, or forcing an explicit three-valued verdict each partly closes the
 gap, localizing it to \emph{applying} rather than \emph{reading} the semantics.
@@ -128,10 +128,12 @@ delegation, certified fine-tuning, or verification scaffolding recover the speci
 reading.
 
 \paragraph{Findings in brief.}
-Following a specified reading is far from solved. The $100\%$ of the two strongest
-models on a single-signature set reflects benchmark saturation and a semantics-label
-shortcut: on the signature-balanced \texttt{hard\_v3} set (Section~\ref{sec:hardv3})
-the best model drops to $89.6\%$ JOINT and a semantics-only guesser to $22.1\%$. A
+A reasoning benchmark's verdict can be an artifact of its label distribution.
+Following a specified reading looks solved---the two strongest models score
+$100\%$---but on our signature-balanced \texttt{hard\_v3} set
+(Section~\ref{sec:hardv3}) a semantics-only guesser falls from $100\%$ to $22.1\%$
+JOINT and the best model to $89.6\%$: the ceiling measured saturation and a label
+shortcut, not competence---a failure mode for reasoning evaluation beyond negation. A
 cyclic-agreeing control localizes the bottleneck to \emph{applying} the specified
 reading, not detecting the cycle, and fine-tuning recovers it only within
 distribution. Because each instance is rendered under multiple framings, rule
@@ -355,7 +357,9 @@ is the closed-world (SLDNF) condition. ``cor.'' is our default-correspondence me
 model's incorrect answers, the percentage that coincide with its own
 no-instruction default reading (lower is better; n/a when a model makes no
 errors). 95\% CIs (clustered over the 120 programs) span roughly $\pm 8$--$11$
-points on accuracy for the open panel.}
+points on accuracy for the open panel. The frontier $100\%$s reflect this
+single-signature set's label shortcut; the de-saturated headline is \texttt{hard\_v3}
+($89.6\%$, Section~\ref{sec:hardv3}).}
 \label{tab:main}
 \end{table}
 
@@ -557,22 +561,21 @@ The tables tell one story: models separate on how they handle negation
 to the named semantics and largely solve the task; the open panel collapses on the
 divergent bins (the exception being Qwen2.5-coder), returning a definite two-valued
 verdict on well-founded \emph{undefined} queries. The missing competence is
-narrow---applying a \emph{specified} default-negation semantics under load, and in
-particular representing the third truth value---and is explained by neither program
-size nor surface form, a diagnosis possible only because each instance carries four
-independently certified answers.
+narrow---applying a \emph{specified} default-negation semantics under load, in
+particular the third truth value---and is explained by neither program size nor
+surface form.
 
-\paragraph{Keeping it hard, and extending it.}
-Because \texttt{hard\_v3} is solver-certified it can be regenerated at higher
-difficulty; an expert-authored domain subset with prior-neutral/reversed variants
-and a human trace-soundness study (Limitations) are the natural next steps.
+\paragraph{Keeping it hard.}
+\texttt{hard\_v3} is solver-certified and can be regenerated harder; an
+expert-authored domain subset and a human trace-soundness study (Limitations) are
+the next steps.
 
 \section{Conclusion}
 We introduced \NAFBench, a solver-certified generator that makes the negation
-semantics a controlled variable the model must apply on demand. Following a
-specified semantics is unsolved below the frontier, and on the de-saturated
-\texttt{hard\_v3} set the frontier's apparent success recedes too. The open problem
-is \emph{applying} a specified reading, not reading one off an easy set.
+semantics a controlled variable the model must apply on demand. This is unsolved
+below the frontier, and even the frontier's success recedes on the de-saturated
+\texttt{hard\_v3} set: the open problem is \emph{applying} a specified reading, not
+reading one off an easy set.
 
 \section*{Limitations}
 Our study has several limitations. (i)~\emph{Logical scope.} \NAFBench{} is
@@ -597,8 +600,11 @@ with limited seeds; it does not establish general, transferable semantic control
 (iv)~\emph{Trace analysis.} Reasoning-trace soundness is scored by an automated
 parser; a two-judge audit (Appendix~\ref{sec:leaderboard}) finds it agrees only fairly
 with a frontier-judge consensus ($\kappa=0.29$), so we treat it as a coarse,
-directional signal and rest no quantitative claim on it; human validation is left
-for future work. (v)~\emph{Model
+directional signal and rest no quantitative claim on it. Our headline
+results---JOINT accuracy, the control-to-divergent collapse, and the
+size-vs-semantics decomposition---are computed from solver-certified answers and do
+not depend on this parser; human validation of the trace signal is left for future
+work. (v)~\emph{Model
 panel.} Frontier models are accessed through APIs without temperature control and
 open models are served quantized, so individual scores are point estimates under
 fixed decoding rather than exhaustively tuned results.
