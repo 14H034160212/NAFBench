@@ -1161,9 +1161,10 @@ far it can be trusted. We draw a balanced sample of $120$ traces ($6$ models
 $\times$ $4$ named semantics $\times$ $5$ programs) and have \emph{two independent
 frontier judges} (\texttt{gpt-5.6-sol} and \texttt{gpt-5.4}) each classify every
 trace under the same four-label taxonomy as the parser (\emph{sound},
-\emph{contradicted}, \emph{unverifiable}, \emph{no-derivation}), reading the
-program, the specified semantics, the certified answer, and the trace (temperature
-$0$, completion tokens logged). This is an automated audit, not human annotation.
+\emph{contradicted}, \emph{unverifiable}, \emph{no-derivation}; example traces in
+Appendix~\ref{app:traces}), reading the program, the specified semantics, the
+certified answer, and the trace (temperature $0$, completion tokens logged). This is
+an automated audit, not human annotation.
 The two judges agree \emph{substantially} on their own (Cohen's
 $\kappa=0.78$, raw agreement $0.87$), so their consensus is a usable reference;
 against that consensus ($104/120$ agreed traces) the regex parser agrees only
