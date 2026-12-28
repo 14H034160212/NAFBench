@@ -560,27 +560,19 @@ verdict on well-founded \emph{undefined} queries. The missing competence is
 narrow---applying a \emph{specified} default-negation semantics under load, and in
 particular representing the third truth value---and is explained by neither program
 size nor surface form, a diagnosis possible only because each instance carries four
-independently certified answers. The frontier/open contrast reflects scale and
-training, not open availability.
+independently certified answers.
 
 \paragraph{Keeping it hard, and extending it.}
-\texttt{hard\_v3} already de-saturates the frontier and, being solver-certified, can
-be regenerated at higher difficulty. Two extensions follow: an expert-authored
-domain subset pairing each scenario with prior-neutral and prior-reversed variants
-(a small pilot shows realistic phrasing introduces content priors distinct from
-logical competence), and a human study to calibrate the automated trace-soundness
-signal, which a two-judge audit already shows is only a coarse proxy.
+Because \texttt{hard\_v3} is solver-certified it can be regenerated at higher
+difficulty; an expert-authored domain subset with prior-neutral/reversed variants
+and a human trace-soundness study (Limitations) are the natural next steps.
 
 \section{Conclusion}
 We introduced \NAFBench, a solver-certified generator that makes the negation
-semantics a controlled variable, so a model must apply the \emph{named} reading
-rather than a default one. Following a specified semantics is unsolved below the
-frontier; and once a label shortcut and saturation are removed on the structurally
-diverse \texttt{hard\_v3} set, the frontier's apparent success recedes too---a
-semantics-only guesser falls to $22.1\%$ and the best model to $89.6\%$ JOINT, with
-the residual difficulty concentrated on negation cycles and search. The open problem
-is \emph{applying} a specified reading once guessing and saturation are removed, not
-reading one off an easy set.
+semantics a controlled variable the model must apply on demand. Following a
+specified semantics is unsolved below the frontier, and on the de-saturated
+\texttt{hard\_v3} set the frontier's apparent success recedes too. The open problem
+is \emph{applying} a specified reading, not reading one off an easy set.
 
 \section*{Limitations}
 Our study has several limitations. (i)~\emph{Logical scope.} \NAFBench{} is
