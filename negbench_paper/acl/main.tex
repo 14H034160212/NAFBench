@@ -519,11 +519,17 @@ the scope of \NAFBench{}.)
 \paragraph{The default reading, characterised.}
 Under the no-instruction condition, on the $47$ programs where the four readings
 disagree, five of six models default to a closed-world (SLDNF) reading (o4-mini
-$96\%$, Gemma4 $100\%$, others $53$--$74\%$), and none default to stable-model
-(credulous/skeptical) reasoning ($\le 21\%$). The exception, Claude-Sonnet-5,
+$96\%$, Gemma4 $100\%$, others $41$--$77\%$), and for these five the stable-model
+(credulous/skeptical) readings never fit best ($\le 34\%$). The exception, Claude-Sonnet-5,
 defaults to the cautious well-founded reading ($82\%$). The two frontier models thus
 do \emph{not} share a default policy---an agreement that appeared only on the earlier
-single-signature set.
+single-signature set.\footnote{These rates are measured on \texttt{hard\_v3}'s $47$
+divergent programs (the $30$ on which all four readings coincide are excluded); the
+main-set default-reading panel (Table~\ref{tab:untutored}) is a separate $120$-item
+set. Each model is scored over its \emph{parsed} answers---frontier models on the
+hidden split, open models on the public split (parallel $77$-program sets)---so
+denominators differ: Gemma4-31B returned a parseable label on only $14$ of $47$
+programs (the rest truncated), so its $100\%$ rests on those $14$.}
 
 
 \section{Related Work}
