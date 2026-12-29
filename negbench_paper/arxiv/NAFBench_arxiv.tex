@@ -1372,13 +1372,13 @@ o4-mini           & 94.8 & 15 & 640/640 \\
 \midrule
 \multicolumn{4}{l}{\emph{Open-source}} \\
 Qwen2.5-coder 32B & 68.1 & 54 & 640/640 \\
-Llama3-8B         & 48.0 & 64 & 636/640 \\
-DeepSeek-R1 32B   & 47.8 & 67 & 556/640 \\
+Llama3-8B         & 48.3 & 64 & 636/640 \\
+DeepSeek-R1 32B   & 55.0 & 67 & 556/640 \\
 \bottomrule
 \end{tabular}
 \caption{Rule-order robustness: the main evaluation programs re-rendered in four
 logically-equivalent rule orders ($640$ prompts $=$ $160$ (program, condition)
-groups $\times 4$). Accuracy is over all $640$ prompts; the \emph{order-flip rate}
+groups $\times 4$). Accuracy is over parsed prompts (the \emph{cov.} column); the \emph{order-flip rate}
 is the fraction of groups whose answer is not constant across the four orders
 (group counted if $\ge2$ orders parse); ``cov.'' is parsed prompts.
 }
