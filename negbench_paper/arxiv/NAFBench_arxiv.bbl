@@ -11,10 +11,10 @@ Bao, Q.; Gendron, G.; Peng, A.~Y.; Zhong, W.; Tan, N.; Chen, Y.; Witbrock, M.; a
 \newblock Assessing and Enhancing the Robustness of Large Language Models with Task Structure Variations for Logical Reasoning.
 \newblock In \emph{Neural Information Processing (ICONIP 2024)}, Lecture Notes in Computer Science, 313--327. Springer, Singapore.
 
-\bibitem[{Bao et~al.(2026)Bao, Leinonen, Denny, and Witbrock}]{bao2026rlearner}
-Bao, Q.; Leinonen, J.; Denny, P.; and Witbrock, M.~J. 2026.
+\bibitem[{Bao et~al.(2027)Bao, Leinonen, Denny, and Witbrock}]{bao2026rlearner}
+Bao, Q.; Leinonen, J.; Denny, P.; and Witbrock, M.~J. 2027.
 \newblock {RLearner-LLM}: Balancing Logical Grounding and Fluency in Large Language Models via Hybrid Direct Preference Optimization.
-\newblock \emph{arXiv preprint arXiv:2605.04539}.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
 
 \bibitem[{Bao et~al.(2024)Bao, Peng, Deng, Zhong, Gendron, Pistotti, Tan, Young, Chen, Zhu, Denny, Witbrock, and Liu}]{bao2024amrlda}
 Bao, Q.; Peng, A.~Y.; Deng, Z.; Zhong, W.; Gendron, G.; Pistotti, T.; Tan, N.; Young, N.; Chen, Y.; Zhu, Y.; Denny, P.; Witbrock, M.; and Liu, J. 2024.
