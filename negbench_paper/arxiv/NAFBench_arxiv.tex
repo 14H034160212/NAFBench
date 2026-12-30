@@ -539,6 +539,20 @@ localize the gap to applying default negation and show it is at least
 partly repairable, by delegation, targeted training, or making the three-valued
 distinction explicit.
 
+\paragraph{Naturalistic validity.}
+To confirm these divergences are not generator artifacts, we hand-authored $12$
+instances from real rulebooks across eleven applied domains (criminal, tax, and
+contract law, welfare and clinical adjudication, insurance, data protection,
+safety, and others), certified by the \emph{same} solver stack with no generator
+parameters. Seven diverge across the four semantics in the benchmark's target
+patterns -- mutual exclusion separating credulous from skeptical, and circular
+cross-reference admitting no stable model (Table~\ref{tab:realtext}); a model
+probe reproduces the synthetic picture (Table~\ref{tab:realtext_models}): JOINT
+accuracy collapses on the divergent bins, the skeptical reading stays weakest, and
+only the frontier ($91.7\%$) solves the circular bin while a smaller frontier
+variant still collapses to $0\%$ there. The phenomenon survives real rulebook
+language.
+
 
 \subsection{A Shortcut-Resistant Evaluation (\texttt{hard\_v3})}
 \label{sec:hardv3}
@@ -745,7 +759,7 @@ autoformalization remains promising.
 
 \section{Limitations}
 
-Instances are synthetic. As a first step toward ecological validity we hand-authored a $12$-instance subset drawn from real rulebook structures and certified it with the same solver stack (Appendix, Naturalistic Validity); the cross-semantic divergences recur there, but a larger expert-authored subset is still needed. The signature-balanced \texttt{hard\_v3} set de-saturates the frontier, yet the results still do not establish competence over arbitrary programs; we leave deeper programs, interacting cycles, and other forms of negation to future work. The fine-tuning mitigation is a within-distribution recovery and does not establish transferable semantic control. Reasoning-trace soundness is scored by an automated parser; a two-judge audit (Appendix) finds it agrees only fairly with a frontier-judge consensus (Cohen's $\kappa=0.29$), so we treat it as a coarse, directional signal: our headline results (JOINT accuracy, the control-to-divergent collapse, and the size-vs-semantics decomposition) are computed from solver-certified answers and do not depend on this parser.
+Instances are synthetic, though our hand-authored naturalistic subset (Appendix, Naturalistic Validity) shows the cross-semantic divergences recur in real rulebooks; a larger expert-authored subset is still needed. The signature-balanced \texttt{hard\_v3} set de-saturates the frontier, yet the results still do not establish competence over arbitrary programs; we leave deeper programs, interacting cycles, and other forms of negation to future work. The fine-tuning mitigation is a within-distribution recovery and does not establish transferable semantic control. Reasoning-trace soundness is scored by an automated parser; a two-judge audit (Appendix) finds it agrees only fairly with a frontier-judge consensus (Cohen's $\kappa=0.29$), so we treat it as a coarse, directional signal: our headline results (JOINT accuracy, the control-to-divergent collapse, and the size-vs-semantics decomposition) are computed from solver-certified answers and do not depend on this parser.
 % ============================================================
 \section{Conclusion and Future Work}
 % ============================================================

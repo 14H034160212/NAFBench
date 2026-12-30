@@ -315,17 +315,15 @@ program-to-program variation. Each answer is
 scored against the solver-certified label under the requested semantics;
 the no-instruction condition supplies each model's unprompted answer, used both for the agreement diagnostic below and to test which semantics, if any, that answer actually fits.
 Reasoning models that conclude in their own format (e.g.\
-$\backslash$\code{boxed}$\{\cdot\}$) are read with an extractor that maps the
-free-form conclusion to the label space, validated to agree with the strict
-\code{ANSWER: X} parser wherever the latter succeeds.
-Beyond answer accuracy we also audit the traces. For each response we parse the truth values it states for the atom through which the negation cycle enters the positive chain and the query, and compare them against solver certification: a trace is \emph{sound} if the verdicts it states are correct, \emph{contradicted} if any disagrees, and traces that commit to no verdict are excluded, so all reported rates are lower bounds (supplement).
+$\backslash$\code{boxed}$\{\cdot\}$) are read with an extractor validated against
+the strict \code{ANSWER: X} parser wherever the latter succeeds.
+Beyond answer accuracy we also audit the traces: for each response we parse the truth values it states for the atom through which the negation cycle enters the positive chain and the query, and compare them against certification---a trace is \emph{sound} if its verdicts are correct, \emph{contradicted} if any disagrees, and traces committing to no verdict are excluded, so all reported rates are lower bounds (supplement).
 
 \paragraph{Programs, prompts, and trials.}
 An \emph{instance} is a program--query pair $(P,q)$ with its four certified labels;
 a \emph{prompt} renders it under a chosen semantics, framing, and rule order; a
-\emph{trial} is one scored response. One program yields many prompts, and each
-experiment varies a single axis with the program held fixed (full per-experiment
-sets and the mitigation studies are detailed in the appendix).
+\emph{trial} is one scored response. Each experiment varies a single axis with the
+program held fixed (full per-experiment sets in the appendix).
 
 
 \begin{table}[tb]
@@ -384,20 +382,16 @@ collapse.
 
 
 \paragraph{E3: Linguistic (in)variance, size, and the undefined case.}
-Three further analyses sharpen the picture; full tables are in
-Appendix~\ref{app:further}. \emph{Semantic competence is entangled with surface
-form}: our renderings hold the certified answer fixed while varying the natural
-language, so answer changes isolate linguistic rather than logical sensitivity.
-Under four logically-equivalent rule orders the open models change their answer on
-$54$--$67\%$ of groups (frontier $0$--$15\%$), and under three surface framings they
-flip on $23$--$41\%$---a competent reader of the semantics should be invariant to
-both. \emph{Size is not the driver}: on a
-depth$\times$width sweep ($222$ prompts, $74$ programs) open-model accuracy is flat
-and non-monotone, and a standardized OLS fit gives negligible size coefficients
-($z_{\text{depth}}{=}{-}0.024$, $z_{\text{width}}{=}{-}0.006$) against dominant
-divergence-bin coefficients once the bin is controlled. \emph{The undefined case}: on well-founded items whose
-certified answer is \emph{undefined}, the two weaker models force a definite yes/no
-on most ($74\%$, $71\%$), collapsing the three-valued reading to two, while
+Three further analyses (Appendix~\ref{app:further}). \emph{Semantic competence is
+entangled with surface form}: renderings hold the certified answer fixed, so answer
+changes isolate linguistic from logical sensitivity. Under four logically-equivalent
+rule orders the open models change their answer on $54$--$67\%$ of groups (frontier
+$0$--$15\%$), and under three surface framings they flip on $23$--$41\%$. \emph{Size
+is not the driver}: on a depth$\times$width sweep ($222$ prompts, $74$ programs)
+open-model accuracy is flat and non-monotone, with negligible standardized size
+coefficients once the divergence bin is controlled. \emph{The undefined case}: on
+well-founded items certified \emph{undefined}, the two weaker models force a definite
+yes/no on most ($74\%$, $71\%$), collapsing the three-valued reading to two, while
 Qwen2.5-coder abstains correctly ($91\%$).
 
 \paragraph{Mitigations.}
@@ -405,12 +399,26 @@ Three interventions partly close the gap (details in Appendix~\ref{app:further})
 Delegating the semantics to a solver (translate-then-solve) lifts every open model
 far above its direct accuracy (e.g.\ Qwen2.5-coder $59\!\to\!95\%$), bounded only by
 translation fidelity. A prompt-only verify-before-answer scaffold improves every open
-model (e.g.\ $59\!\to\!82\%$), and the effect is language-robust (Chinese). A LoRA
+model (e.g.\ $59\!\to\!82\%$), robustly across languages (Chinese). A LoRA
 fine-tune on solver-certified reasoning recovers near-perfect WFS accuracy
-\emph{in-distribution}, but does not transfer across surface framings or to the harder
-signature-balanced set---so it is within-distribution recovery, not acquired semantic
-control. Together these localize the gap to \emph{applying} rather than \emph{reading}
+\emph{in-distribution} but does not transfer across framings or to the harder
+signature-balanced set---within-distribution recovery, not acquired semantic
+control. These localize the gap to \emph{applying} rather than \emph{reading}
 the specified semantics.
+
+\paragraph{Naturalistic validity.}
+To confirm these divergences are not generator artifacts, we hand-authored $12$
+instances from real rulebooks across eleven applied domains (criminal, tax, and
+contract law, welfare and clinical adjudication, insurance, data protection,
+safety, and others), certified by the \emph{same} solver layer with no generator
+parameters. Seven diverge across the four semantics in the benchmark's target
+patterns---mutual exclusion separating credulous from skeptical, and circular
+cross-reference admitting no stable model (Table~\ref{tab:realtext}); a model
+probe reproduces the synthetic picture (Table~\ref{tab:realtext_models}): JOINT
+accuracy collapses on the divergent bins, the skeptical reading stays weakest, and
+only the frontier ($91.7\%$) solves the circular bin while a smaller frontier
+variant still collapses to $0\%$ there. The phenomenon survives real rulebook
+language.
 
 \subsection{A Shortcut-Resistant Evaluation (\texttt{hard\_v3})}
 \label{sec:hardv3}
@@ -521,35 +529,32 @@ $96\%$, Gemma4 $100\%$, others $53$--$74\%$), and none default to stable-model
 defaults to the cautious well-founded reading ($82\%$). The two frontier models thus
 do \emph{not} share a default policy---an agreement that appeared only on the earlier
 single-signature set.\footnote{Measured on the hidden \tid{test} split's $47$ divergent
-\texttt{hard\_v3} programs ($30$ all-agree programs excluded), over parsed answers; the
-main-set panel (Table~\ref{tab:untutored}) is a separate $120$-item set.}
+\texttt{hard\_v3} programs, over parsed answers; the main-set panel
+(Table~\ref{tab:untutored}) is a separate $120$-item set.}
 
 
 \section{Related Work}
 \paragraph{Negation and logical reasoning in LLMs.}
-One line studies whether models \emph{detect} negation at the sentence level
-\citep{nguyen2023xnot360,so2026thunder}; this is orthogonal to ours, which asks
-whether a model \emph{applies a specified formal negation semantics} to structured
-rules whose answer depends on which semantics is named. Rule-based reasoning
-benchmarks---ProofWriter \citep{tafjord2021proofwriter}, PARARULE-Plus
-\citep{bao2022pararuleplus}, ReClor \citep{yu2020reclor}, and abductive suites
-\citep{young2022abductionrules}---fix a single implicit closed-world reading, while
-robustness and scaling studies show high scores hiding brittleness as perturbations
-or size grow \citep{bao2025robustness,lin2025zebralogic,shojaee2025illusion}.
-Closest to us, LogicBench \citep{parmar2024logicbench} covers default-reasoning
-patterns and MultiLogicNMR \citep{xiu2025multilogicnmr} evaluates solver-generated
-default-logic instances under credulous and skeptical reasoning; neither labels a
-single program under all four negation semantics at once, which is what lets us
-define failure as not following the \emph{named} reading.
+One line studies whether models \emph{detect} sentence-level negation
+\citep{nguyen2023xnot360,so2026thunder}; ours instead asks whether a model
+\emph{applies a specified formal negation semantics} to rules whose answer depends
+on which semantics is named. Rule-reasoning benchmarks---ProofWriter
+\citep{tafjord2021proofwriter}, PARARULE-Plus \citep{bao2022pararuleplus}, ReClor
+\citep{yu2020reclor}, abductive suites \citep{young2022abductionrules}---fix a
+single implicit closed-world reading, and robustness/scaling studies show high
+scores hiding brittleness \citep{bao2025robustness,lin2025zebralogic,shojaee2025illusion}.
+Closest to us, LogicBench \citep{parmar2024logicbench} and MultiLogicNMR
+\citep{xiu2025multilogicnmr} cover default reasoning under credulous/skeptical
+inference, but neither labels one program under all four negation semantics at
+once---what lets us define failure as not following the \emph{named} reading.
 
 \paragraph{Solvers, controlled language, and training.}
 A growing body couples LLMs to symbolic solvers
 \citep{wang2024chatlogic,mensfelt2026prologmcp}; ASPBench \citep{ren2026aspbench}
-finds models handle ASP entailment and verification but struggle to \emph{compute}
-answer sets. We instead hold the program fixed and use translate-then-solve only as
+finds models handle ASP entailment but struggle to \emph{compute}
+answer sets. We instead hold the program fixed, using translate-then-solve only as
 a mitigation baseline. Our verbalizations sit between natural language and formal
-logic, in the spirit of Logical English \citep{kowalski2022logicalenglish}
-(biconditionals render as directional rules, so programs stay \emph{normal}).
+logic, after Logical English \citep{kowalski2022logicalenglish}.
 Training-side methods---logic-driven augmentation \citep{bao2024amrlda}, preference
 optimization \citep{bao2026rlearner}, and priors that curb ``logic inertia''
 \citep{bao2025conflict}---motivate our mitigation study.
@@ -562,11 +567,6 @@ divergent bins (the exception being Qwen2.5-coder), returning a two-valued verdi
 well-founded \emph{undefined} queries. The missing competence is narrow---applying a
 \emph{specified} default-negation semantics under load, in particular the third truth
 value---and is explained by neither program size nor surface form.
-
-\paragraph{Keeping it hard.}
-\texttt{hard\_v3} is solver-certified and can be regenerated harder; an
-expert-authored domain subset and a human trace-soundness study (Limitations) are
-the next steps.
 
 \section{Conclusion}
 We introduced \NAFBench, a solver-certified generator that makes the negation
@@ -586,13 +586,11 @@ leave to future work. (ii)~\emph{Ecological validity.} Instances are procedurall
 generated and verbalized; while this gives contamination resistance and
 solver-certified gold, realistic legal/clinical phrasing introduces content
 priors that our abstract templates do not, and a small prior-controlled domain
-probe suggests such priors can shift model answers independently of the logic. As
-a first step we hand-authored a $12$-instance subset drawn from real rulebook
-structures across twelve applied domains and certified it with the same solver
-layer (Appendix~\ref{app:realtext}); the benchmark's cross-semantic divergences
-recur there, confirming they are not generator artifacts. A larger expert-authored
-domain subset with prior-neutral and prior-reversed variants is still needed to
-measure content-prior effects cleanly. (iii)~\emph{Mitigations.} The
+probe suggests such priors can shift model answers independently of the logic. Our
+hand-authored naturalistic subset (Appendix~\ref{app:realtext}) shows the
+cross-semantic divergences recur in real rulebooks, but a larger
+expert-authored domain subset with prior-neutral and prior-reversed variants is
+still needed to measure content-prior effects cleanly. (iii)~\emph{Mitigations.} The
 fine-tuning result is a within-distribution recovery on two small open models
 with limited seeds; it does not establish general, transferable semantic control.
 (iv)~\emph{Trace analysis.} Reasoning-trace soundness is scored by an automated
