@@ -41,7 +41,7 @@ Negation does not carry uniform semantics across domains. In legal, regulatory,
 and medical reasoning, the %del KS correct
 intended interpretation depends on the reading in
 force---open- versus closed-world, two- versus three-valued, credulous versus
-skeptical. We study which reading of negation large language models adopt by
+skeptical, and choosing the wrong reading silently flips the verdict. We study which reading of negation large language models adopt by
 default, and whether they can follow a semantics specified on demand. To this end
 we introduce \NAFBench, a procedural generator of solver-certified instances
 spanning SLDNF, well-founded, and stable-model semantics under both credulous and
@@ -61,9 +61,7 @@ signature-balanced, structurally diverse construction, a semantics-only guesser
 falls from $100\%$ to $22.1\%$ JOINT and the strongest model drops to $89.6\%$,
 with the next two---one open-weight $31$B model at $75\%$ and one frontier model at
 $74\%$---indistinguishable behind it, relocating the result from ``largely solved''
-to apparent competence that collapses once shortcuts are controlled. This ordering
-suggests the frontier--open gap tracks model scale and training rather than open
-availability.
+to apparent competence that collapses once shortcuts are controlled.
 Delegating the semantics to a solver, fine-tuning on certified
 reasoning, or forcing an explicit three-valued verdict each partly closes the
 gap, localizing it to \emph{applying} rather than \emph{reading} the semantics.
@@ -97,7 +95,7 @@ them.}
 
 Reasoning from absent information is common in high-stakes decision making, and the intended meaning of ``not'' varies across settings. In law, %Added by KS:
 the presumption of innocence offers an intuitive analogy for negation as failure: guilt must be established positively, and when every attempt to establish guilt fails, innocence is retained by default. By contrast, skeptical reasoning accepts a conclusion only if it holds in every possible account consistent with the available evidence.
-In clinical and safety diagnostics, a fault may be inferred from the unavailability of its complementary fault, and mutual exclusion between the two yields genuinely undetermined states. In regulatory and benefits adjudication, an entitlement may hold under some admissible reading of the rulebook while failing under others. A single natural-language scenario can therefore license different conclusions depending on which negation semantics is in force. A system that supports such tasks should apply the semantics that has been specified, and should identify the cases in which a conclusion is undetermined under that semantics.
+In clinical and safety diagnostics, a fault may be inferred from the unavailability of its complementary fault, and mutual exclusion between the two yields genuinely undetermined states. In regulatory and benefits adjudication, an entitlement may hold under some admissible reading of the rulebook while failing under others. A single natural-language scenario can therefore license different conclusions depending on which negation semantics is in force. Applying the wrong reading silently changes the conclusion---granting an entitlement the rulebook denies, or asserting a fault the evidence leaves undetermined---with no surface cue that another semantics would answer differently. A system that supports such tasks should apply the semantics that has been specified, and should identify the cases in which a conclusion is undetermined under that semantics.
 
 Large language models (LLMs), including reasoning-tuned models (LRMs), are now deployed on tasks of this kind, and their logical behaviour has been characterised along several dimensions: high aggregate accuracy alongside variation under structural perturbations of the same problem \citep{bao2022pararuleplus, chen2024premise, mirzadeh2025gsm, bao2025robustness}, influence of prior beliefs on conclusions drawn from stated rules, described as logic inertia \citep{bao2025conflict}, and declining accuracy as the search space grows \citep{lin2025zebralogic,shojaee2025illusion}. Separately, across a range of task types, reliability is limited when a query admits no determinate answer and abstention is expected \citep{kirichenko2025}. %We observe a
 
@@ -109,7 +107,7 @@ Isolating negation semantics and the propagation of undetermined conclusions req
 We introduce \NAFBench, a procedural generator of solver-certified instances built around this control. The generator emits ground normal logic programs with controlled depth, width, and cycle structure, and %Del by KS:certifies each program under four semantics---SLDNF/closed-world, well-founded (WFS), and stable-model credulous and skeptical---using
  certifies each program under SLDNF, well-founded semantics (WFS), and stable-model semantics, recording both credulous and skeptical entailment using
 SWI-Prolog, 
-a well-founded solver, and clingo so that a single instance carries up to four divergent certified answers (Figure~\ref{fig:overview}). Difficulty is decomposed into four separable measures: divergence from a model's default reading (behavioural, measured per model), semantic divergence (a property of the instance), nominal complexity (generator parameters), and realized solver hardness (choice points and fixpoint iterations), which allows observed failures to be attributed to a source. Programs are verbalized under multiple framings, languages, and rule orders that leave the certified answer invariant, separating semantic competence from sensitivity to framing, order, and length, and permitting difficulty to be regressed onto structure with token count held fixed. We evaluate models in two conditions: with the intended negation semantics stated in the prompt, and with the semantics left unspecified.
+a well-founded solver, and clingo so that a single instance carries up to four divergent certified answers (Figure~\ref{fig:overview}). Difficulty is decomposed into four separable measures---default-reading divergence (per model), semantic divergence (per instance), nominal complexity (generator parameters), and realized solver hardness---so observed failures can be attributed to a source. Programs are verbalized under multiple framings, languages, and rule orders that leave the certified answer invariant, separating semantic competence from sensitivity to framing, order, and length. We evaluate models in two conditions: with the intended negation semantics stated in the prompt, and with the semantics left unspecified.
 
 We evaluate two panels: three frontier systems (\texttt{claude-sonnet-5}, \texttt{gpt-5.6-sol}, \texttt{o4-mini}) and open-weight models in the $8$--$32$B range (\texttt{qwen2.5-coder-32b}, \texttt{deepseek-r1-32b}, \texttt{llama3-8b}, \texttt{gemma4-31b}); panels vary by set. With the semantics left unspecified, the two strongest frontier models agree on all $120$ main-set items---an artifact of its single signature: on divergent programs their defaults diverge (one closed-world, one well-founded), so they share no default policy. Once a semantics is named, the panels separate: the open models are substantially weaker and show no consistent default reading, with trace audits pointing to distinct modes of failure. A translate-then-solve baseline and a small fine-tuning study improve adherence to the specified semantics.
 
