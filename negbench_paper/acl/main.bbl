@@ -1,0 +1,179 @@
+\begin{thebibliography}{35}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Bao et~al.(2025{\natexlab{a}})Bao, Fu, and Witbrock}]{bao2025conflict}
+Qiming Bao, Xiaoxuan Fu, and Michael Witbrock. 2025{\natexlab{a}}.
+\newblock \href {https://arxiv.org/abs/2512.06393} {Conflict-aware fusion: Mitigating logic inertia in large language models via structured cognitive priors}.
+\newblock \emph{arXiv preprint arXiv:2512.06393}.
+
+\bibitem[{Bao et~al.(2025{\natexlab{b}})Bao, Gendron, Peng, Zhong, Tan, Chen, Witbrock, and Liu}]{bao2025robustness}
+Qiming Bao, Ga{\"e}l Gendron, Alex~Yuxuan Peng, Wanjun Zhong, Neset Tan, Yang Chen, Michael Witbrock, and Jiamou Liu. 2025{\natexlab{b}}.
+\newblock \href {https://doi.org/10.1007/978-981-96-6603-4_22} {Assessing and enhancing the robustness of large language models with task structure variations for logical reasoning}.
+\newblock In \emph{Neural Information Processing (ICONIP 2024)}, Lecture Notes in Computer Science, pages 313--327. Springer, Singapore.
+
+\bibitem[{Bao et~al.(2027)Bao, Leinonen, Denny, and Witbrock}]{bao2026rlearner}
+Qiming Bao, Juho Leinonen, Paul Denny, and Michael~J. Witbrock. 2027.
+\newblock {RLearner-LLM}: Balancing logical grounding and fluency in large language models via hybrid direct preference optimization.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[{Bao et~al.(2024)Bao, Peng, Deng, Zhong, Gendron, Pistotti, Tan, Young, Chen, Zhu, Denny, Witbrock, and Liu}]{bao2024amrlda}
+Qiming Bao, Alex~Yuxuan Peng, Zhenyun Deng, Wanjun Zhong, Ga{\"e}l Gendron, Timothy Pistotti, Neset Tan, Nathan Young, Yang Chen, Yonghua Zhu, Paul Denny, Michael Witbrock, and Jiamou Liu. 2024.
+\newblock \href {https://aclanthology.org/2024.findings-acl.353/} {Abstract meaning representation-based logic-driven data augmentation for logical reasoning}.
+\newblock In \emph{Findings of the Association for Computational Linguistics: ACL 2024}, pages 5914--5934. Association for Computational Linguistics.
+
+\bibitem[{Bao et~al.(2022)Bao, Peng, Hartill, Tan, Deng, Witbrock, and Liu}]{bao2022pararuleplus}
+Qiming Bao, Alex~Yuxuan Peng, Tim Hartill, Neset Tan, Zhenyun Deng, Michael Witbrock, and Jiamou Liu. 2022.
+\newblock \href {https://ceur-ws.org/Vol-3212/paper15.pdf} {Multi-step deductive reasoning over natural language: An empirical study on out-of-distribution generalisation}.
+\newblock In \emph{Proceedings of the 16th International Workshop on Neural-Symbolic Learning and Reasoning (NeSy), 2nd International Joint Conference on Learning \& Reasoning (IJCLR)}, volume 3212 of \emph{CEUR Workshop Proceedings}, pages 202--217. CEUR-WS.org.
+
+\bibitem[{Barbuti et~al.(1987)Barbuti, Mancarella, Pedreschi, and Turini}]{barbuti1987intensional}
+Roberto Barbuti, Paolo Mancarella, Dino Pedreschi, and Franco Turini. 1987.
+\newblock \href {https://doi.org/10.1007/BFb0014975} {Intensional negation of logic programs: Examples and implementation techniques}.
+\newblock In \emph{TAPSOFT '87: Theory and Practice of Software Development}, volume 250 of \emph{Lecture Notes in Computer Science}, pages 96--110. Springer.
+
+\bibitem[{Bench-Capon(2020)}]{benchcapon2020before}
+Trevor J.~M. Bench-Capon. 2020.
+\newblock \href {https://doi.org/10.3233/AAC-190477} {Before and after {Dung}: Argumentation in {AI} and law}.
+\newblock \emph{Argument \& Computation}, 11(1--2):221--238.
+
+\bibitem[{Chan(1988)}]{chan1988constructive}
+David Chan. 1988.
+\newblock \href {https://kti.mff.cuni.cz/~bartak/clp/downloads/ConstrNeg_EA.pdf} {Constructive negation based on the completed database}.
+\newblock In \emph{Proceedings of the Fifth International Conference and Symposium on Logic Programming}, pages 111--125.
+
+\bibitem[{Chen et~al.(2024)Chen, Chi, Wang, and Zhou}]{chen2024premise}
+Xinyun Chen, Ryan~A. Chi, Xuezhi Wang, and Denny Zhou. 2024.
+\newblock \href {https://arxiv.org/abs/2402.08939} {Premise order matters in reasoning with large language models}.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine Learning (ICML)}.
+
+\bibitem[{Clark(1978)}]{clark1978naf}
+Keith~L. Clark. 1978.
+\newblock \href {https://www.doc.ic.ac.uk/~klc/NegAsFailure.pdf} {Negation as failure}.
+\newblock In \emph{Logic and Data Bases}, pages 293--322. Plenum Press.
+
+\bibitem[{Dung(1995)}]{dung1995acceptability}
+Phan~Minh Dung. 1995.
+\newblock \href {https://doi.org/10.1016/0004-3702(94)00041-X} {On the acceptability of arguments and its fundamental role in nonmonotonic reasoning, logic programming and n-person games}.
+\newblock \emph{Artificial Intelligence}, 77(2):321--357.
+
+\bibitem[{Gabbay and Sergot(1986)}]{gabbay1986negation}
+Dov~M. Gabbay and Marek~J. Sergot. 1986.
+\newblock \href {https://doi.org/10.1016/0743-1066(86)90002-6} {Negation as inconsistency. {I}}.
+\newblock \emph{The Journal of Logic Programming}, 3(1):1--35.
+
+\bibitem[{Gebser et~al.(2019)Gebser, Kaminski, Kaufmann, and Schaub}]{gebser2019clingo}
+Martin Gebser, Roland Kaminski, Benjamin Kaufmann, and Torsten Schaub. 2019.
+\newblock \href {https://doi.org/10.1017/S1471068418000054} {Multi-shot asp solving with clingo}.
+\newblock \emph{Theory and Practice of Logic Programming}, 19(1):27--82.
+
+\bibitem[{Gelfond and Lifschitz(1988)}]{gelfond1988stable}
+Michael Gelfond and Vladimir Lifschitz. 1988.
+\newblock \href {https://www.cs.utexas.edu/users/ai-lab/?gel88} {The stable model semantics for logic programming}.
+\newblock In \emph{Proceedings of the Fifth International Conference and Symposium on Logic Programming}, pages 1070--1080.
+
+\bibitem[{Gelfond and Lifschitz(1991)}]{gelfond1991classical}
+Michael Gelfond and Vladimir Lifschitz. 1991.
+\newblock \href {https://link.springer.com/article/10.1007/BF03037169} {Classical negation in logic programs and disjunctive databases}.
+\newblock \emph{New Generation Computing}, 9(3--4):365--386.
+
+\bibitem[{Kirichenko et~al.(2025)Kirichenko, Ibrahim, Chaudhuri, and Bell}]{kirichenko2025}
+Polina Kirichenko, Mark Ibrahim, Kamalika Chaudhuri, and Samuel~J. Bell. 2025.
+\newblock \href {https://arxiv.org/abs/2506.09038} {Abstentionbench: Reasoning llms fail on unanswerable questions}.
+\newblock \emph{arXiv preprint arXiv:2506.09038}.
+
+\bibitem[{Kowalski and Datoo(2022)}]{kowalski2022logicalenglish}
+Robert Kowalski and Akber Datoo. 2022.
+\newblock \href {https://doi.org/10.1007/s10506-021-09295-3} {Logical {English} meets legal {English} for swaps and derivatives}.
+\newblock \emph{Artificial Intelligence and Law}, 30(2):163--197.
+
+\bibitem[{Lin et~al.(2025)Lin, Le~Bras, Richardson, Sabharwal, Poovendran, Clark, and Choi}]{lin2025zebralogic}
+Bill~Yuchen Lin, Ronan Le~Bras, Kyle Richardson, Ashish Sabharwal, Radha Poovendran, Peter Clark, and Yejin Choi. 2025.
+\newblock \href {https://proceedings.mlr.press/v267/lin25i.html} {Zebralogic: On the scaling limits of llms for logical reasoning}.
+\newblock In \emph{Proceedings of the 42nd International Conference on Machine Learning (ICML)}, volume 267 of \emph{Proceedings of Machine Learning Research}, pages 37889--37905. PMLR.
+
+\bibitem[{Liu et~al.(1999)Liu, Adams, and Chen}]{liu1999constructive}
+Julie~Yuchih Liu, Leroy Adams, and Weidong Chen. 1999.
+\newblock \href {https://doi.org/10.1016/S0743-1066(98)10027-4} {Constructive negation under the well-founded semantics}.
+\newblock \emph{The Journal of Logic Programming}, 38(3):295--330.
+
+\bibitem[{Mensfelt et~al.(2026)Mensfelt, Prabhakaran, Haret, Trencsenyi, and Stathis}]{mensfelt2026prologmcp}
+Agnieszka Mensfelt, Adarsh Prabhakaran, Adrian Haret, Vince Trencsenyi, and Kostas Stathis. 2026.
+\newblock \href {https://arxiv.org/abs/2606.14935} {Prologmcp: A standardized prolog tool interface for llm agents}.
+\newblock \emph{arXiv preprint arXiv:2606.14935}.
+
+\bibitem[{Mirzadeh et~al.(2025)Mirzadeh, Alizadeh, Shahrokhi, Tuzel, Bengio, and Farajtabar}]{mirzadeh2025gsm}
+Iman Mirzadeh, Keivan Alizadeh, Hooman Shahrokhi, Oncel Tuzel, Samy Bengio, and Mehrdad Farajtabar. 2025.
+\newblock \href {https://arxiv.org/abs/2410.05229} {{GSM-Symbolic}: Understanding the limitations of mathematical reasoning in large language models}.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
+
+\bibitem[{Nguyen et~al.(2023)Nguyen, Goebel, Toni, Stathis, and Satoh}]{nguyen2023xnot360}
+Ha~Thanh Nguyen, Randy Goebel, Francesca Toni, Kostas Stathis, and Ken Satoh. 2023.
+\newblock \href {https://arxiv.org/abs/2306.16638} {A negation detection assessment of gpts: Analysis with the xnot360 dataset}.
+\newblock \emph{arXiv preprint arXiv:2306.16638}.
+
+\bibitem[{Parmar et~al.(2024)Parmar, Patel, Varshney, Nakamura, Luo, Mashetty, Mitra, and Baral}]{parmar2024logicbench}
+Mihir Parmar, Nisarg Patel, Neeraj Varshney, Mutsumi Nakamura, Man Luo, Santosh Mashetty, Arindam Mitra, and Chitta Baral. 2024.
+\newblock {LogicBench}: Towards systematic evaluation of logical reasoning ability of large language models.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)}, pages 13679--13707. Association for Computational Linguistics.
+
+\bibitem[{Pereira et~al.(1991)Pereira, Alferes, and Apar{\'i}cio}]{alferes1998contradiction}
+Lu{\'i}s~Moniz Pereira, Jos{\'e}~J{\'u}lio Alferes, and Jo{\~a}o~N. Apar{\'i}cio. 1991.
+\newblock Contradiction removal within well founded semantics.
+\newblock In \emph{Logic Programming and Non-monotonic Reasoning (LPNMR'91)}, pages 105--119. MIT Press.
+
+\bibitem[{Ren et~al.(2025)Ren, Xiao, Qi, Geng, and Xue}]{ren2026aspbench}
+Lin Ren, Guohui Xiao, Guilin Qi, Yishuai Geng, and Haohan Xue. 2025.
+\newblock \href {https://proceedings.kr.org/2025/60/} {Can llms solve asp problems? insights from a benchmarking study}.
+\newblock In \emph{Proceedings of the 22nd International Conference on Principles of Knowledge Representation and Reasoning (KR)}, pages 621--631.
+
+\bibitem[{Shepherdson(1984)}]{shepherdson1984negation}
+John~C. Shepherdson. 1984.
+\newblock \href {https://doi.org/10.1016/0743-1066(84)90023-2} {Negation as failure: A comparison of {Clark}'s completed data base and {Reiter}'s closed world assumption}.
+\newblock \emph{The Journal of Logic Programming}, 1(1):51--79.
+
+\bibitem[{Shojaee et~al.(2025)Shojaee, Mirzadeh, Alizadeh, Horton, Bengio, and Farajtabar}]{shojaee2025illusion}
+Parshin Shojaee, Iman Mirzadeh, Keivan Alizadeh, Maxwell Horton, Samy Bengio, and Mehrdad Farajtabar. 2025.
+\newblock \href {https://arxiv.org/abs/2506.06941} {The illusion of thinking: Understanding the strengths and limitations of reasoning models via the lens of problem complexity}.
+\newblock In \emph{Advances in Neural Information Processing Systems 38 (NeurIPS)}.
+
+\bibitem[{So et~al.(2026)So, Lee, Jung, Lee, Kang, Kim, and Lee}]{so2026thunder}
+Yeonkyoung So, Gyuseong Lee, Sungmok Jung, Joonhak Lee, JiA Kang, Sangho Kim, and Jaejin Lee. 2026.
+\newblock \href {https://aclanthology.org/2026.findings-eacl.250/} {Thunder-nubench: A benchmark for llms' sentence-level negation understanding}.
+\newblock In \emph{Findings of the Association for Computational Linguistics: EACL 2026}.
+
+\bibitem[{Tafjord et~al.(2021)Tafjord, Dalvi~Mishra, and Clark}]{tafjord2021proofwriter}
+Oyvind Tafjord, Bhavana Dalvi~Mishra, and Peter Clark. 2021.
+\newblock \href {https://aclanthology.org/2021.findings-acl.317/} {Proofwriter: Generating implications, proofs, and abductive statements over natural language}.
+\newblock In \emph{Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021}, pages 3621--3634.
+
+\bibitem[{Van~Gelder et~al.(1991)Van~Gelder, Ross, and Schlipf}]{vangelder1991wfs}
+Allen Van~Gelder, Kenneth~A. Ross, and John~S. Schlipf. 1991.
+\newblock \href {https://doi.org/10.1145/116825.116838} {The well-founded semantics for general logic programs}.
+\newblock \emph{Journal of the ACM}, 38(3):620--650.
+
+\bibitem[{Wang et~al.(2024)Wang, Liu, Bao, Rong, and Zhang}]{wang2024chatlogic}
+Zhongsheng Wang, Jiamou Liu, Qiming Bao, Hongfei Rong, and Jingfeng Zhang. 2024.
+\newblock \href {https://doi.org/10.1109/IJCNN60899.2024.10650138} {{ChatLogic}: Integrating logic programming with large language models for multi-step reasoning}.
+\newblock In \emph{2024 International Joint Conference on Neural Networks (IJCNN)}, pages 1--8. IEEE.
+
+\bibitem[{Wielemaker et~al.(2012)Wielemaker, Schrijvers, Triska, and Lager}]{wielemaker2012swipl}
+Jan Wielemaker, Tom Schrijvers, Markus Triska, and Torbj{\"o}rn Lager. 2012.
+\newblock \href {https://doi.org/10.1017/S1471068411000494} {Swi-prolog}.
+\newblock \emph{Theory and Practice of Logic Programming}, 12(1--2):67--96.
+
+\bibitem[{Xiu and Liu(2025)}]{xiu2025multilogicnmr}
+Yisong Xiu and Yi~Liu. 2025.
+\newblock {MultiLogicNMR}: A benchmark and neural-symbolic framework for non-monotonic reasoning with multiple extensions.
+\newblock In \emph{Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing}, pages 18372--18405. Association for Computational Linguistics.
+
+\bibitem[{Young et~al.(2022)Young, Bao, Bensemann, and Witbrock}]{young2022abductionrules}
+Nathan Young, Qiming Bao, Joshua Bensemann, and Michael Witbrock. 2022.
+\newblock \href {https://aclanthology.org/2022.findings-acl.19/} {{AbductionRules}: Training transformers to explain unexpected inputs}.
+\newblock In \emph{Findings of the Association for Computational Linguistics: ACL 2022}, pages 218--227. Association for Computational Linguistics.
+
+\bibitem[{Yu et~al.(2020)Yu, Jiang, Dong, and Feng}]{yu2020reclor}
+Weihao Yu, Zihang Jiang, Yanfei Dong, and Jiashi Feng. 2020.
+\newblock \href {https://openreview.net/forum?id=HJgJtT4tvB} {{ReClor}: A reading comprehension dataset requiring logical reasoning}.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}.
+
+\end{thebibliography}
