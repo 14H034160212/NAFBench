@@ -16,3 +16,19 @@ do NOT use it for the direct-WFS column. It does contain GPT runs not present in
 
 ## main 120-program set (tab:main, tab:perbin, tab:odd, default-reading)
 `production_answers/run1/` over `production_set.json`. Accuracy is **over parsed** answers.
+
+## SFT mitigation (tab:sft, 44 narrative WFS programs = wfs_big.json)
+
+| cell | source | notes |
+|---|---|---|
+| gemma base (32%) | `local_answers/gemma_base_narr.json` | 14/44, strict `parse_answer`; re-generated 2026-12-30 |
+| gemma +SFT (91%) | `local_answers/sft.json` | 40/44, strict `parse_answer` |
+| gemma abstract base / +SFT | `local_answers/base_gen.json` / `sft_gen.json` | over `wfs_big_generic.json` (30/44, 28/44) |
+| qwen base / +SFT / +DPO | `local_answers/base_qwen.json` / `sft_qwen_s{1,2,3}.json` / `sftdpo_qwen.json` | +SFT = mean of 3 seeds |
+
+⚠️ The original gemma **narrative-base** run was overwritten by a later grid `--tag base`
+run (`local_answers/base.json` is now the 222-item grid run). The committed
+`gemma_base_narr.json` is a 2026-12-30 re-generation (local gemma-3-4b-it snapshot,
+transformers 4.57.6): strict parse = 14/44 (32%, paper value), lenient
+`parse_answer_reasoning` = 22/44. The earlier draft's 18/44 (41%) from the lost
+original run is not reproducible here.

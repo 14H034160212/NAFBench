@@ -1361,7 +1361,7 @@ A small LoRA fine-tune on solver-certified chains-of-thought recovers
 near-perfect WFS accuracy on held-out items (Table~\ref{tab:sft}), and divergent
 accuracy reaches $100\%$ on the fine-tuned models---evidence that the certifier can generate its own
 repair data. Transfer is the caveat: the same adapter nearly saturates its trained
-\emph{narrative} framing ($18/44\to40/44=91\%$, Table~\ref{tab:sft}) but does
+\emph{narrative} framing ($14/44\to40/44=91\%$, Table~\ref{tab:sft}) but does
 \emph{not} transfer to an \emph{unseen abstract} framing of the same items
 ($30/44\to28/44=64\%$, no gain; supplement), so training must span framings and
 augment over logically-equivalent transforms \citep{bao2024amrlda}.
@@ -1381,7 +1381,7 @@ acquired semantic control.
 \toprule
 Model & base & +SFT & +SFT+DPO \\
 \midrule
-gemma-3-4b-it & 41 & 91 & --- \\
+gemma-3-4b-it & 32 & 91 & --- \\
 qwen2.5-7b    & 59 & 93 & 93 \\
 \bottomrule
 \end{tabular}
