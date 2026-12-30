@@ -679,6 +679,11 @@ and abductive benchmarks test explanation of unexpected observations
 reading. Structure-perturbation studies show that high scores hide
 brittleness \citep{bao2025robustness}, and complexity-scaling studies
 \citep{lin2025zebralogic,shojaee2025illusion} -- show accuracy collapsing as raw problem size grows.
+Closest to us, LogicBench \citep{parmar2024logicbench} covers default-reasoning
+patterns and MultiLogicNMR \citep{xiu2025multilogicnmr} evaluates solver-generated
+default-logic instances under credulous and skeptical reasoning; neither labels a
+single program under all four negation semantics at once, which is what lets us
+define failure as not following the \emph{named} reading.
 
 \NAFBench is complementary and distinct: it varies nominal complexity (negation depth, width, cycle length) and the negation semantic viewpoint. Framing, language, and rule order are varied as certified-label-preserving nuisance transformations, so perturbation robustness is measured as well.
 

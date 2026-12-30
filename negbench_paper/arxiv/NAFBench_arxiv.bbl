@@ -1,4 +1,4 @@
-\begin{thebibliography}{33}
+\begin{thebibliography}{35}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Bao, Fu, and Witbrock(2025)}]{bao2025conflict}
@@ -111,6 +111,11 @@ Nguyen, H.~T.; Goebel, R.; Toni, F.; Stathis, K.; and Satoh, K. 2023.
 \newblock A Negation Detection Assessment of GPTs: Analysis with the xNot360 Dataset.
 \newblock \emph{arXiv preprint arXiv:2306.16638}.
 
+\bibitem[{Parmar et~al.(2024)Parmar, Patel, Varshney, Nakamura, Luo, Mashetty, Mitra, and Baral}]{parmar2024logicbench}
+Parmar, M.; Patel, N.; Varshney, N.; Nakamura, M.; Luo, M.; Mashetty, S.; Mitra, A.; and Baral, C. 2024.
+\newblock {LogicBench}: Towards Systematic Evaluation of Logical Reasoning Ability of Large Language Models.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)}, 13679--13707. Association for Computational Linguistics.
+
 \bibitem[{Pereira, Alferes, and Apar{\'i}cio(1991)}]{alferes1998contradiction}
 Pereira, L.~M.; Alferes, J.~J.; and Apar{\'i}cio, J.~N. 1991.
 \newblock Contradiction Removal within Well Founded Semantics.
@@ -155,6 +160,11 @@ Wang, Z.; Liu, J.; Bao, Q.; Rong, H.; and Zhang, J. 2024.
 Wielemaker, J.; Schrijvers, T.; Triska, M.; and Lager, T. 2012.
 \newblock SWI-Prolog.
 \newblock \emph{Theory and Practice of Logic Programming}, 12(1--2): 67--96.
+
+\bibitem[{Xiu and Liu(2025)}]{xiu2025multilogicnmr}
+Xiu, Y.; and Liu, Y. 2025.
+\newblock {MultiLogicNMR}: A Benchmark and Neural-Symbolic Framework for Non-Monotonic Reasoning with Multiple Extensions.
+\newblock In \emph{Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing}, 18372--18405. Association for Computational Linguistics.
 
 \bibitem[{Young et~al.(2022)Young, Bao, Bensemann, and Witbrock}]{young2022abductionrules}
 Young, N.; Bao, Q.; Bensemann, J.; and Witbrock, M. 2022.
