@@ -498,9 +498,9 @@ recover to near their acyclic level---DeepSeek-R1 $71\%$ and Qwen2.5-coder $92\%
 JOINT---despite $0\%$ on the divergent \texttt{loopy} set that shares the same
 cycle structure. Cycle handling is therefore not the bottleneck; the \texttt{loopy}
 failure isolates an inability to apply the \emph{specified} reading on a divergent
-cycle. (The cycle is off the query path: any on-path negation cycle makes SLDNF
-non-terminate under some clause order, so an off-path construction is required for
-four-way agreement, while the program still exhibits the cycle and its models.)
+cycle. (The cycle is off the query path: an on-path cycle would make SLDNF
+non-terminate, so off-path placement is required while the program still exhibits
+the cycle and its models.)
 
 \paragraph{Certifying SLDNF non-termination.}
 Labelling the SLDNF verdict \texttt{loop} by a wall-clock timeout does not
@@ -513,8 +513,7 @@ terminating ground SLDNF procedure that carries the ancestor set and returns
 \texttt{loop} exactly when an atom recurs on it, making non-termination a
 \emph{structural certificate}. The certified verdict agrees with the previous timeout
 labels on $385/385$ instances, and a differential test against SWI-Prolog on $40$
-sampled instances yields no mismatch. (The argument is stated for ground programs,
-the scope of \NAFBench{}.)
+sampled instances yields no mismatch.
 
 \paragraph{The default reading, characterised.}
 Under the no-instruction condition, on the $47$ programs where the four readings
@@ -523,10 +522,9 @@ $96\%$, Gemma4 $100\%$, others $53$--$74\%$), and none default to stable-model
 (credulous/skeptical) reasoning ($\le 21\%$). The exception, Claude-Sonnet-5,
 defaults to the cautious well-founded reading ($82\%$). The two frontier models thus
 do \emph{not} share a default policy---an agreement that appeared only on the earlier
-single-signature set.\footnote{These rates are measured on the hidden \tid{test}
-split's $47$ divergent \texttt{hard\_v3} programs (the $30$ on which all four readings
-coincide are excluded), over each model's parsed answers; the main-set default-reading
-panel (Table~\ref{tab:untutored}) is a separate $120$-item set.}
+single-signature set.\footnote{Measured on the hidden \tid{test} split's $47$ divergent
+\texttt{hard\_v3} programs ($30$ all-agree programs excluded), over parsed answers; the
+main-set panel (Table~\ref{tab:untutored}) is a separate $120$-item set.}
 
 
 \section{Related Work}
@@ -562,11 +560,10 @@ optimization \citep{bao2026rlearner}, and priors that curb ``logic inertia''
 The tables tell one story: models separate on how they handle negation
 \emph{cycles} while staying competent on acyclic controls. Frontier models re-tool
 to the named semantics and largely solve the task; the open panel collapses on the
-divergent bins (the exception being Qwen2.5-coder), returning a definite two-valued
-verdict on well-founded \emph{undefined} queries. The missing competence is
-narrow---applying a \emph{specified} default-negation semantics under load, in
-particular the third truth value---and is explained by neither program size nor
-surface form.
+divergent bins (the exception being Qwen2.5-coder), returning a two-valued verdict on
+well-founded \emph{undefined} queries. The missing competence is narrow---applying a
+\emph{specified} default-negation semantics under load, in particular the third truth
+value---and is explained by neither program size nor surface form.
 
 \paragraph{Keeping it hard.}
 \texttt{hard\_v3} is solver-certified and can be regenerated harder; an
