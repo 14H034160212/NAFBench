@@ -38,31 +38,24 @@
 
 \begin{abstract}
 Negation does not carry uniform semantics across domains. In legal, regulatory,
-and medical reasoning, the %del KS correct
-intended interpretation depends on the reading in
+and medical reasoning, the intended interpretation depends on the reading in
 force---open- versus closed-world, two- versus three-valued, credulous versus
-skeptical, and choosing the wrong reading silently flips the verdict. We study which reading of negation large language models adopt by
-default, and whether they can follow a semantics specified on demand. To this end
-we introduce \NAFBench, a procedural generator of solver-certified instances
-spanning SLDNF, well-founded, and stable-model semantics under both credulous and
-skeptical readings. The generator emits ground normal logic programs with controlled depth, width, and cycle structure; each is solved under all four semantics with SWI-Prolog, a well-founded solver, and clingo, yielding up to four
-divergent yet certified answers per instance; the programs are then verbalized
-into natural language under multiple framings and rule orderings that leave the
-answer invariant. The results expose a consistent gap. Across open-source models,
-following a specified semantics remains unsolved: the strongest scores
-$59$--$74\%$ across the four semantics and the weakest $31$--$64\%$; all are
-order-sensitive on more than half of logically identical rule shufflings and
-weakest on well-founded ``undefined.'' Two frontier models reach $100\%$ and a
-third (o4-mini) is near-perfect, falling only to $81\%$ on the well-founded
-reading.
-These headline numbers, however, reflect a saturated and guessable
-set: once a semantics-label shortcut and benchmark saturation are removed by
-signature-balanced, structurally diverse construction, a semantics-only guesser
-falls from $100\%$ to $22.1\%$ JOINT and the strongest model drops to $89.6\%$,
-with the next two---one open-weight $31$B model at $75\%$ and one frontier model at
-$74\%$---indistinguishable behind it, relocating the result from ``largely solved''
-to apparent competence that collapses once shortcuts are controlled.
-Delegating the semantics to a solver, fine-tuning on certified
+skeptical, and choosing the wrong reading silently flips the verdict. We study
+which reading of negation large language models adopt by default, and whether they
+can follow a semantics specified on demand. To this end we introduce \NAFBench, a
+procedural generator of solver-certified instances spanning SLDNF, well-founded,
+and stable-model (credulous and skeptical) semantics: each ground normal logic
+program is solved under all four readings with SWI-Prolog, a well-founded solver,
+and clingo, yielding up to four divergent yet certified answers, then verbalized
+under framings and rule orderings that leave the answer invariant. Across
+open-source models, following a specified semantics remains unsolved (strongest
+$59$--$74\%$, weakest $31$--$64\%$), and all are order-sensitive on more than half
+of logically identical rule shufflings. Two frontier models reach $100\%$ and
+o4-mini is near-perfect---but these reflect a saturated, guessable set: once the
+semantics-label shortcut and saturation are removed by signature-balanced
+construction, a semantics-only guesser falls from $100\%$ to $22.1\%$ JOINT and the
+best model to $89.6\%$, apparent competence that collapses once shortcuts are
+controlled. Delegating the semantics to a solver, fine-tuning on certified
 reasoning, or forcing an explicit three-valued verdict each partly closes the
 gap, localizing it to \emph{applying} rather than \emph{reading} the semantics.
 \end{abstract}
